@@ -8,6 +8,9 @@ import './AdminPanel.css';
 
 export default function Login() {
   const { register, handleSubmit, formState: { errors } } = useForm();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [showForgotModal, setShowForgotModal] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
