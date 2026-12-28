@@ -81,6 +81,13 @@ export default function MediaLibrary({ onSelectImage, onClose }) {
       if (inMap) usages.push(`Property (Map): ${p.title}`);
     });
 
+    // Check Commercial Insurance & Loan services
+    (agentConfig?.services || []).forEach(s => {
+      if (s.imageId === item.id || s.image === item.file_url) {
+        usages.push(`Service: ${s.title}`);
+      }
+    });
+
     return usages;
   };
 

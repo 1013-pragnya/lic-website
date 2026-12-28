@@ -8,6 +8,7 @@ import Hero from './sections/Hero';
 import InsurancePartners from './sections/InsurancePartners';
 import About from './sections/About';
 import Plans from './sections/Plans';
+import ServiceLine from './sections/ServiceLine';
 import Quote from './sections/Quote';
 import Benefits from './sections/Benefits';
 import Calculator from './sections/Calculator';
@@ -33,6 +34,7 @@ import ContactInfo from './pages/admin/ContactInfo';
 import SocialLinks from './pages/admin/SocialLinks';
 import QuotesList from './pages/admin/QuotesList';
 import Settings from './pages/admin/Settings';
+import ServicesCRUD from './pages/admin/ServicesCRUD';
 import PartnersCRUD from './pages/admin/PartnersCRUD';
 import MediaLibrary from './pages/admin/MediaLibrary';
 
@@ -44,6 +46,7 @@ import TataAigInsurance from './pages/TataAigInsurance';
 import HdfcErgoInsurance from './pages/HdfcErgoInsurance';
 import CareHealthInsurance from './pages/CareHealthInsurance';
 import InsurancePartnersAll from './pages/InsurancePartnersAll';
+import { ServiceLinePage, ServiceDetailPage } from './pages/ServicePages';
 
 function playChime() {
   try {
@@ -84,6 +87,12 @@ function PublicLandingPage() {
     const tab = params.get('tab');
     if (tab === 'property' || tab === 'insurance') {
       setConsultationTab(tab);
+    }
+
+    // Arriving from a service page: open the quote form with that service chosen
+    const service = params.get('service');
+    if (service) {
+      setQuotePreFill({ service });
     }
 
     if (window.location.hash === '#contact') {
@@ -139,6 +148,8 @@ function PublicLandingPage() {
         <InsurancePartners />
         <About />
         <Plans onGetQuote={handleGetQuoteTrigger} />
+        <ServiceLine line="commercial" />
+        <ServiceLine line="loans" />
         <Quote preFill={quotePreFill} clearPreFill={() => setQuotePreFill(null)} />
         <Benefits />
         <Calculator />
@@ -191,6 +202,10 @@ export default function App() {
         <Route path="/insurance/hdfc-ergo" element={<HdfcErgoInsurance />} />
         <Route path="/insurance/care-health" element={<CareHealthInsurance />} />
         <Route path="/insurance/partners" element={<InsurancePartnersAll />} />
+        <Route path="/insurance/commercial" element={<ServiceLinePage line="commercial" />} />
+        <Route path="/insurance/commercial/:serviceId" element={<ServiceDetailPage line="commercial" />} />
+        <Route path="/loans" element={<ServiceLinePage line="loans" />} />
+        <Route path="/loans/:serviceId" element={<ServiceDetailPage line="loans" />} />
 
         {/* Admin Login */}
         <Route path="/admin/login" element={<Login />} />
@@ -211,6 +226,7 @@ export default function App() {
           <Route path="hero" element={<HeroSection />} />
           <Route path="about" element={<AboutSection />} />
           <Route path="plans" element={<PlansCRUD />} />
+          <Route path="services" element={<ServicesCRUD />} />
           <Route path="partners" element={<PartnersCRUD />} />
           <Route path="benefits" element={<BenefitsCRUD />} />
           <Route path="media" element={<MediaLibrary />} />

@@ -1,6 +1,8 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { ShieldCheck, Phone, Mail, MapPin, Clock } from 'lucide-react';
 import { useConfig } from '../config/AppContext';
+import { SERVICE_LINES, servicePath, servicesForLine } from '../config/serviceLines';
 import './Footer.css';
 
 export default function Footer({ onOpenAdmin }) {
@@ -71,6 +73,8 @@ export default function Footer({ onOpenAdmin }) {
               <li><button onClick={() => handleLinkClick('home')}>Home</button></li>
               <li><button onClick={() => handleLinkClick('about')}>About Agent</button></li>
               <li><button onClick={() => handleLinkClick('plans')}>Insurance Plans</button></li>
+              <li><button onClick={() => handleLinkClick('commercial-insurance')}>Commercial Insurance</button></li>
+              <li><button onClick={() => handleLinkClick('loan-services')}>Loan Services</button></li>
               <li><button onClick={() => handleLinkClick('benefits')}>Benefits</button></li>
               <li><button onClick={() => handleLinkClick('calculator')}>Premium Calculator</button></li>
               <li><button onClick={() => handleLinkClick('real-estate')}>Real Estate</button></li>
@@ -132,6 +136,23 @@ export default function Footer({ onOpenAdmin }) {
             </ul>
           </div>
 
+        </div>
+
+        {/* Commercial insurance and loan services */}
+        <div className="footer-services">
+          {Object.values(SERVICE_LINES).map((info) => {
+            const services = servicesForLine(agentConfig?.services, info.id);
+            return services.length > 0 && (
+              <nav key={info.id} aria-label={info.label}>
+                <h4 className="footer-title">{info.label}</h4>
+                <ul>
+                  {services.map((service) => (
+                    <li key={service.id}><Link to={servicePath(service)}>{service.title}</Link></li>
+                  ))}
+                </ul>
+              </nav>
+            );
+          })}
         </div>
 
         {/* Regulatory Disclaimer & Copyright */}

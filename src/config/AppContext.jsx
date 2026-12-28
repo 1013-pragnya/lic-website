@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { agentConfig } from './agentConfig';
 import { getImageBinary, saveImageBinary, deleteImageBinary } from './mediaStorage';
 import { supabase } from '../lib/supabaseClient';
+import { defaultServices } from './serviceLines';
 
 // Asynchronous helper to map media blobs to local object URLs on startup
 const resolveMedia = async (mediaItems) => {
@@ -29,6 +30,27 @@ const resolveMedia = async (mediaItems) => {
 };
 
 const AppContext = createContext(null);
+
+// Saves a visitor's enquiry. Resolves only once the database confirms it.
+const insertEnquiry = async (table, row) => {
+  if (!supabase) throw new Error('The database is not connected.');
+  const { error } = await supabase.from(table).insert([row]).abortSignal(AbortSignal.timeout(20000));
+  // 23505: this same enquiry was already saved by an earlier attempt whose reply was lost
+  if (error && error.code !== '23505') {
+    console.error(`Supabase ${table} insert error:`, error);
+    throw new Error(error.message);
+  }
+};
+
+// Keeps the browser's backup copy. The database is the real record, so a full or
+// blocked browser store must not make a successful save look like a failure.
+const saveBrowserCopy = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.warn(`Could not keep a browser copy of ${key}:`, err);
+  }
+};
 
 const hexToRgb = (hex) => {
   if (!hex) return null;
@@ -209,7 +231,7 @@ export const AppProvider = ({ children }) => {
         return m;
       });
     }
-    localStorage.setItem('lic_agent_config', JSON.stringify(configToSave));
+    saveBrowserCopy('lic_agent_config', configToSave);
 
     if (newConfig.settings) {
       applyThemeColors(newConfig.settings);
@@ -226,6 +248,7 @@ export const AppProvider = ({ children }) => {
       let currentConfig;
       if (localConfig) {
         currentConfig = JSON.parse(localConfig);
+        currentConfig.services = currentConfig.services || defaultServices;
         // Force sync structure defaults
         currentConfig.plans = agentConfig.plans;
         currentConfig.partners = agentConfig.partners;
@@ -243,6 +266,7 @@ export const AppProvider = ({ children }) => {
       } else {
         currentConfig = {
           ...agentConfig,
+          services: defaultServices,
           hero: {
             badge: "Authorized Advisor: LIC, Tata AIG, Care Health, Star Health",
             title: "SECURE YOUR FUTURE WITH INSURANCE & REAL ESTATE",
@@ -734,6 +758,7 @@ export const AppProvider = ({ children }) => {
           banners: (bannersDb || []).map(mapDbToBanner),
           benefits: (benefitsDb || []).map(b => ({ ...b })),
           gallery: gallery,
+          services: settingsMap['service_lines'] || defaultServices,
           settings: branding,
           sliderSettings: sliderSettings,
           hero: hero
@@ -1072,6 +1097,15 @@ export const AppProvider = ({ children }) => {
       await supabase.from('settings').upsert({ key: 'gallery_settings', value: gallery, updated_at: new Date().toISOString() });
     }
     saveConfig({ ...config, gallery });
+  };
+
+  // Commercial insurance and loan services (saved together as one settings row)
+  const saveServices = async (services) => {
+    if (supabase) {
+      const { error } = await supabase.from('settings').upsert({ key: 'service_lines', value: services, updated_at: new Date().toISOString() });
+      if (error) throw new Error(error.message);
+    }
+    saveConfig({ ...config, services });
   };
 
   // CRUD for Hero Banners
@@ -1431,6 +1465,7 @@ export const AppProvider = ({ children }) => {
     // Trigger local state updates to refresh UI immediately
     const updatedConfig = {
       ...agentConfig,
+      services: config?.services || defaultServices,
       plans: plansToInsert,
       realEstate: propertiesToInsert,
       testimonials: testimonialsToInsert,
@@ -1477,16 +1512,10 @@ export const AppProvider = ({ children }) => {
 
   // Quote Submissions Operations
   const submitQuote = async (newLead) => {
-    if (supabase) {
-      const { error } = await supabase.from('quotes').insert([newLead]);
-      if (error) {
-        console.error("Supabase quotes insert error:", error);
-        throw new Error("Failed to save quote request: " + error.message);
-      }
-    }
+    await insertEnquiry('quotes', newLead);
     const updated = [newLead, ...quotes];
     setQuotes(updated);
-    localStorage.setItem('rrfs_quotes', JSON.stringify(updated));
+    saveBrowserCopy('rrfs_quotes', updated);
   };
 
   const updateQuoteStatus = async (id, newStatus) => {
@@ -1517,27 +1546,20 @@ export const AppProvider = ({ children }) => {
 
   // Contact Submissions Operations
   const submitContact = async (newContact) => {
-    if (supabase) {
-      const dbContact = {
-        id: newContact.id,
-        timestamp: newContact.timestamp,
-        name: newContact.name,
-        phone: newContact.phone,
-        email: newContact.email,
-        plan: newContact.plan,
-        property_interest: newContact.propertyInterest || newContact.property_interest || '',
-        message: newContact.message,
-        status: newContact.status
-      };
-      const { error } = await supabase.from('contacts').insert([dbContact]);
-      if (error) {
-        console.error("Supabase contacts insert error:", error);
-        throw new Error("Failed to save contact request: " + error.message);
-      }
-    }
+    await insertEnquiry('contacts', {
+      id: newContact.id,
+      timestamp: newContact.timestamp,
+      name: newContact.name,
+      phone: newContact.phone,
+      email: newContact.email,
+      plan: newContact.plan,
+      property_interest: newContact.propertyInterest || newContact.property_interest || '',
+      message: newContact.message,
+      status: newContact.status
+    });
     const updated = [newContact, ...contacts];
     setContacts(updated);
-    localStorage.setItem('rrfs_contact_submissions', JSON.stringify(updated));
+    saveBrowserCopy('rrfs_contact_submissions', updated);
   };
 
   const updateContactStatus = async (id, newStatus) => {
@@ -1591,6 +1613,7 @@ export const AppProvider = ({ children }) => {
       deleteMediaItem,
       addGalleryImage,
       deleteGalleryImage,
+      saveServices,
       addRealEstate,
       updateRealEstate,
       deleteRealEstate,

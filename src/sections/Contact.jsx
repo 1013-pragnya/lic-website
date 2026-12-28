@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle2, Clock } from 'lucide-react';
 import { useConfig } from '../config/AppContext';
 import Button from '../components/Button';
+import EnquiryError from '../components/EnquiryError';
 import './Contact.css';
 
 export default function Contact({ activeTab: propActiveTab, setActiveTab: propSetActiveTab }) {
@@ -19,6 +20,10 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
     message: ''
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Same id is reused if the visitor retries, so a retry can never save a duplicate
+  const enquiryId = useRef(null);
 
   // Sync dropdown options from URL parameters
   React.useEffect(() => {
@@ -35,14 +40,17 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    enquiryId.current = null;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSaving) return;
+    enquiryId.current ||= 'contact_' + crypto.randomUUID();
     
     const newContact = {
-      id: 'contact_' + Date.now(),
+      id: enquiryId.current,
       timestamp: new Date().toISOString(),
       name: formData.name,
       phone: formData.phone,
@@ -53,25 +61,29 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
       status: 'New'
     };
 
+    setIsSaving(true);
+    setSaveFailed(false);
     try {
-      submitContact(newContact);
+      await submitContact(newContact);
     } catch (err) {
-      console.error('Failed to submit contact via context:', err);
+      console.error('Consultation request was not saved:', err);
+      setSaveFailed(true);
+      return;
+    } finally {
+      setIsSaving(false);
     }
 
+    // The database has confirmed the save
+    enquiryId.current = null;
     setIsSubmitted(true);
-    
-    // Reset form fields
-    setTimeout(() => {
-      setFormData({ 
-        name: '', 
-        email: '', 
-        phone: '', 
-        plan: 'life', 
-        propertyInterest: 'residential',
-        message: '' 
-      });
-    }, 2000);
+    setFormData({
+      name: '',
+      email: '',
+      phone: '',
+      plan: 'life',
+      propertyInterest: 'residential',
+      message: ''
+    });
   };
 
   const openWhatsAppDirect = () => {
@@ -166,7 +178,7 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
               {isSubmitted ? (
                 <div className="success-banner">
                   <CheckCircle2 size={56} className="success-icon text-gold float-animation" />
-                  <h3 className="success-title">Consultation Booked!</h3>
+                  <h3 className="success-title">Submitted Successfully</h3>
                   <p className="success-text">
                     Thank you. Advisor {agentConfig.name} will call you shortly to confirm your {activeTab} consultation schedule.
                   </p>
@@ -296,8 +308,10 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
                       />
                     </div>
 
-                    <Button type="submit" variant="primary" className="form-submit-btn">
-                      Book {activeTab === 'insurance' ? 'Insurance' : 'Property'} Consultation <Send size={16} />
+                    {saveFailed && <EnquiryError />}
+
+                    <Button type="submit" variant="primary" className="form-submit-btn" disabled={isSaving}>
+                      {isSaving ? 'Submitting...' : <>Book {activeTab === 'insurance' ? 'Insurance' : 'Property'} Consultation <Send size={16} /></>}
                     </Button>
                   </form>
                 </div>

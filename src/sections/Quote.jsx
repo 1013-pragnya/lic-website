@@ -2,7 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Send, CheckCircle, MessageSquare, ShieldAlert, Sparkles, ClipboardCheck } from 'lucide-react';
 import { useConfig } from '../config/AppContext';
 import Button from '../components/Button';
+import EnquiryError from '../components/EnquiryError';
+import { SERVICE_LINES, servicesForLine } from '../config/serviceLines';
 import './Quote.css';
+
+// Marks a dropdown value as a commercial insurance or loan service
+const SERVICE_PREFIX = 'service:';
 
 export default function Quote({ preFill, clearPreFill }) {
   const { agentConfig, submitQuote } = useConfig();
@@ -16,7 +21,15 @@ export default function Quote({ preFill, clearPreFill }) {
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submittedLead, setSubmittedLead] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Same id is reused if the visitor retries, so a retry can never save a duplicate
+  const enquiryId = useRef(null);
   const sectionRef = useRef(null);
+
+  const selectedService = (agentConfig?.services || []).find(
+    s => !s.hidden && SERVICE_PREFIX + s.id === formData.category
+  );
 
   // Sync preFill values when user clicks a CTA elsewhere
   useEffect(() => {
@@ -24,7 +37,7 @@ export default function Quote({ preFill, clearPreFill }) {
       setFormData((prev) => ({
         ...prev,
         provider: preFill.provider || 'LIC',
-        category: preFill.category || 'Life Insurance'
+        category: preFill.service ? SERVICE_PREFIX + preFill.service : preFill.category || 'Life Insurance'
       }));
 
       // Scroll to Quote section
@@ -45,32 +58,41 @@ export default function Quote({ preFill, clearPreFill }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    enquiryId.current = null;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSaving) return;
+    enquiryId.current ||= 'lead_' + crypto.randomUUID();
 
     const newLead = {
-      id: 'lead_' + Date.now(),
+      id: enquiryId.current,
       timestamp: new Date().toISOString(),
       name: formData.name,
       phone: formData.phone,
       email: formData.email,
-      provider: formData.provider,
-      category: formData.category,
+      provider: selectedService ? SERVICE_LINES[selectedService.line].label : formData.provider,
+      category: selectedService ? selectedService.title : formData.category,
       message: formData.message,
       status: 'New'
     };
 
-    // Store via AppContext
+    setIsSaving(true);
+    setSaveFailed(false);
     try {
-      submitQuote(newLead);
+      await submitQuote(newLead);
     } catch (err) {
-      console.error('Failed to store quote lead via context:', err);
+      console.error('Quote request was not saved:', err);
+      setSaveFailed(true);
+      return;
+    } finally {
+      setIsSaving(false);
     }
 
-    // Trigger admin notification
+    // The database has confirmed the save
+    enquiryId.current = null;
     setSubmittedLead(newLead);
     setIsSubmitted(true);
 
@@ -96,7 +118,7 @@ export default function Quote({ preFill, clearPreFill }) {
       `*Name:* ${submittedLead.name}\n` +
       `*Category:* ${submittedLead.category}\n` +
       `*Provider:* ${submittedLead.provider}\n\n` +
-      `Please let me know the premium quotes and details at your earliest convenience.`
+      `Please let me know the details and next steps at your earliest convenience.`
     );
     const whatsappNum = agentConfig?.contact?.whatsapp?.replace(/\D/g, '') || '';
     window.open(`https://wa.me/${whatsappNum}?text=${text}`, '_blank');
@@ -119,7 +141,7 @@ export default function Quote({ preFill, clearPreFill }) {
                 <div className="success-icon-ring float-animation">
                   <ClipboardCheck size={64} className="success-check-icon text-gold" />
                 </div>
-                <h3 className="success-banner-title">Quote Request Submitted!</h3>
+                <h3 className="success-banner-title">Submitted Successfully</h3>
                 <p className="success-banner-text">
                   Thank you, <strong>{submittedLead?.name}</strong>. Your premium inquiry details have been saved. 
                   Financial Advisor <strong>{agentConfig.name}</strong> will review your requirements and send a customized quote to your email / phone lines shortly.
@@ -191,6 +213,33 @@ export default function Quote({ preFill, clearPreFill }) {
                   {/* Right Column: Plan details */}
                   <div className="quote-form-col">
                     <div className="form-group">
+                      <label htmlFor="quote-category" className="form-label">Service Required</label>
+                      <select
+                        id="quote-category"
+                        name="category"
+                        value={formData.category}
+                        onChange={handleChange}
+                        className="form-input form-select glass-input"
+                      >
+                        <option value="Life Insurance">Life Insurance Cover</option>
+                        <option value="Health Insurance">Health Insurance (Mediclaim)</option>
+                        <option value="Motor Insurance">Motor / General Asset Cover</option>
+                        <option value="Investment Plans">Investment / Endowment Growth</option>
+                        {Object.values(SERVICE_LINES).map((info) => {
+                          const services = servicesForLine(agentConfig?.services, info.id);
+                          return services.length > 0 && (
+                            <optgroup key={info.id} label={info.label}>
+                              {services.map((s) => (
+                                <option key={s.id} value={SERVICE_PREFIX + s.id}>{s.title}</option>
+                              ))}
+                            </optgroup>
+                          );
+                        })}
+                      </select>
+                    </div>
+
+                    {!selectedService && (
+                    <div className="form-group">
                       <label htmlFor="quote-provider" className="form-label">Select Insurance Provider</label>
                       <select
                         id="quote-provider"
@@ -205,22 +254,7 @@ export default function Quote({ preFill, clearPreFill }) {
                         <option value="Star Health Insurance">Star Health Insurance</option>
                       </select>
                     </div>
-
-                    <div className="form-group">
-                      <label htmlFor="quote-category" className="form-label">Insurance Category</label>
-                      <select
-                        id="quote-category"
-                        name="category"
-                        value={formData.category}
-                        onChange={handleChange}
-                        className="form-input form-select glass-input"
-                      >
-                        <option value="Life Insurance">Life Insurance Cover</option>
-                        <option value="Health Insurance">Health Insurance (Mediclaim)</option>
-                        <option value="Motor Insurance">Motor / General Asset Cover</option>
-                        <option value="Investment Plans">Investment / Endowment Growth</option>
-                      </select>
-                    </div>
+                    )}
 
                     <div className="form-group">
                       <label htmlFor="quote-message" className="form-label">Message / Requirements</label>
@@ -229,7 +263,13 @@ export default function Quote({ preFill, clearPreFill }) {
                         name="message"
                         value={formData.message}
                         onChange={handleChange}
-                        placeholder="Briefly state target sum assured, age of dependents, term preferences, or health history..."
+                        placeholder={
+                          selectedService?.line === 'loans'
+                            ? 'Loan amount needed, purpose, and whether you are salaried or self-employed...'
+                            : selectedService
+                              ? 'What you want to insure, its approximate value, and your city...'
+                              : 'Briefly state target sum assured, age of dependents, term preferences, or health history...'
+                        }
                         rows="3"
                         required
                         className="form-input form-textarea glass-input"
@@ -238,9 +278,11 @@ export default function Quote({ preFill, clearPreFill }) {
                   </div>
                 </div>
 
+                {saveFailed && <EnquiryError />}
+
                 <div className="quote-submit-wrapper">
-                  <Button type="submit" variant="primary" className="quote-submit-btn">
-                    Submit Quote Request <Send size={16} />
+                  <Button type="submit" variant="primary" className="quote-submit-btn" disabled={isSaving}>
+                    {isSaving ? 'Submitting...' : <>Submit Quote Request <Send size={16} /></>}
                   </Button>
                 </div>
               </form>

@@ -91,7 +91,7 @@
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   list-style: none;
 }
 
@@ -100,8 +100,9 @@
   border: none;
   color: var(--text-secondary);
   font-weight: 500;
-  font-size: 16px;
-  padding: 8px 16px;
+  font-size: 14px;
+  white-space: nowrap;
+  padding: 8px 9px;
   border-radius: 6px;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -139,6 +140,60 @@
   font-weight: 600;
 }
 
+/* Service lists under Commercial and Loans */
+.nav-item-with-list {
+  position: relative;
+}
+
+.nav-item-with-list .nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.nav-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 230px;
+  padding: 10px;
+  list-style: none;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-gold);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-fast), visibility var(--transition-fast);
+}
+
+.nav-item-with-list:hover .nav-dropdown,
+.nav-item-with-list:focus-within .nav-dropdown {
+  opacity: 1;
+  visibility: visible;
+}
+
+.nav-dropdown a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.nav-dropdown a:hover,
+.nav-dropdown a:focus-visible {
+  color: var(--primary-gold);
+  background: rgba(207, 168, 68, 0.08);
+}
+
+.nav-dropdown .nav-view-all,
+.mobile-service-links .nav-view-all {
+  color: var(--primary-gold);
+  font-weight: 600;
+}
+
 /* Mobile Toggle */
 .menu-toggle {
   display: none;
@@ -160,7 +215,17 @@
   display: none;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1439px) {
+  .nav-container {
+    padding: 0 24px;
+  }
+
+  .nav-btn {
+    padding: 8px 7px;
+  }
+}
+
+@media (max-width: 1365px) {
   .nav-container {
     padding: 0 20px;
   }
@@ -192,6 +257,7 @@
     border-left: 1px solid var(--border-glass);
     box-shadow: -10px 0 30px rgba(15, 23, 42, 0.08);
     padding: 100px 24px 40px;
+    overflow-y: auto;
     transform: translateX(280px);
     transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     z-index: 1001;
@@ -259,5 +325,32 @@
     color: var(--primary-gold);
     background: rgba(207, 168, 68, 0.08);
     border-left-color: var(--primary-gold);
+  }
+
+  .mobile-nav-btn svg {
+    float: right;
+    margin-top: 4px;
+    transition: transform var(--transition-fast);
+  }
+
+  .mobile-nav-btn svg.flipped {
+    transform: rotate(180deg);
+  }
+
+  .mobile-service-links {
+    list-style: none;
+    padding: 4px 0 4px 18px;
+  }
+
+  .mobile-nav.open .mobile-service-links li {
+    transition-delay: 0s;
+  }
+
+  .mobile-service-links a {
+    display: block;
+    padding: 11px 16px;
+    color: var(--text-secondary);
+    font-size: 15px;
+    text-decoration: none;
   }
 }

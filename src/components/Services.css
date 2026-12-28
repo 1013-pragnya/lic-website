@@ -1,0 +1,225 @@
+/* Commercial insurance and loan services: homepage sections and pages */
+
+.service-line-intro {
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 680px;
+  margin: 28px 0 40px;
+}
+
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.service-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.service-card-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--bg-secondary);
+}
+
+.service-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 28px;
+}
+
+.service-card-image + .service-card-body .service-icon {
+  position: relative;
+  margin-top: -54px;
+  background: var(--bg-secondary);
+}
+
+.service-card:focus-visible,
+.service-actions a:focus-visible {
+  outline: 2px solid var(--primary-gold);
+  outline-offset: 3px;
+}
+
+.service-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--border-gold);
+  background: rgba(var(--primary-gold-rgb), 0.08);
+  color: var(--primary-gold);
+  margin-bottom: 20px;
+}
+
+.service-card-title {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 6px;
+}
+
+.service-card-tagline {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+.service-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.service-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.service-list svg {
+  color: var(--primary-gold);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.service-card-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 22px;
+  color: var(--primary-gold);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+/* Service pages */
+.service-hero {
+  padding: 32px 0 56px;
+  background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+  border-bottom: 1px solid var(--border-glass);
+}
+
+
+.service-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.service-hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid var(--border-gold);
+}
+
+.service-back {
+  width: fit-content;
+  margin-bottom: 40px;
+  text-decoration: none;
+}
+
+.service-hero .partner-hero-subtitle {
+  max-width: 680px;
+  margin-bottom: 0;
+}
+
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.service-actions a {
+  text-decoration: none;
+}
+
+.service-page-body {
+  padding-top: 56px;
+  padding-bottom: 80px;
+}
+
+.service-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.service-detail-panel {
+  padding: 28px;
+}
+
+.service-detail-panel h2 {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 18px;
+}
+
+.service-detail-panel p {
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.service-note {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.7;
+  max-width: 760px;
+  margin-top: 40px;
+}
+
+@media (max-width: 1024px) {
+  .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .service-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .service-grid,
+  .service-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .service-card-body,
+  .service-detail-panel {
+    padding: 22px;
+  }
+
+  .service-back {
+    margin-bottom: 28px;
+  }
+
+  .service-actions .btn {
+    flex: 1 1 100%;
+  }
+}

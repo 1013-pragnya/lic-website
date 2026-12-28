@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   FiGrid, FiLayers, FiUser, FiShield, FiAward, 
   FiMessageSquare, FiHome, FiImage, FiPhone, 
-  FiShare2, FiFileText, FiSettings, FiLogOut, FiActivity
+  FiShare2, FiFileText, FiSettings, FiLogOut, FiActivity, FiBriefcase
 } from 'react-icons/fi';
 import { mockAuthService } from '../config/api';
 
@@ -15,6 +15,7 @@ export default function AdminSidebar({ user, isOpen, isMobile, onClose }) {
     { name: 'Hero Section', path: '/admin/hero', icon: FiLayers },
     { name: 'About', path: '/admin/about', icon: FiUser },
     { name: 'Insurance Plans', path: '/admin/plans', icon: FiShield },
+    { name: 'Commercial & Loans', path: '/admin/services', icon: FiBriefcase },
     { name: 'Insurance Partners', path: '/admin/partners', icon: FiActivity },
     { name: 'Benefits', path: '/admin/benefits', icon: FiAward },
     { name: 'Media Library', path: '/admin/media', icon: FiImage },

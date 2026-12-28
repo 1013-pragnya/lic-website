@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { useConfig } from '../config/AppContext';
+import { SERVICE_LINES, servicePath, servicesForLine } from '../config/serviceLines';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -8,11 +10,14 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
+  const [openLine, setOpenLine] = useState(null); // service list opened in the mobile menu
 
   const navLinks = [
     { label: 'Home', id: 'home' },
     { label: 'About', id: 'about' },
     { label: 'Insurance Plans', id: 'plans' },
+    { label: 'Commercial', id: 'commercial-insurance', line: 'commercial' },
+    { label: 'Loans', id: 'loan-services', line: 'loans' },
     { label: 'Benefits', id: 'benefits' },
     { label: 'Calculator', id: 'calculator' },
     { label: 'Real Estate', id: 'real-estate' },
@@ -59,6 +64,19 @@ export default function Navbar() {
     }
   };
 
+  const renderServiceLinks = (line) => (
+    <>
+      {servicesForLine(agentConfig?.services, line).map((service) => (
+        <li key={service.id}>
+          <Link to={servicePath(service)} onClick={() => setIsOpen(false)}>{service.title}</Link>
+        </li>
+      ))}
+      <li>
+        <Link to={SERVICE_LINES[line].path} className="nav-view-all" onClick={() => setIsOpen(false)}>View all</Link>
+      </li>
+    </>
+  );
+
   return (
     <nav className={`navbar ${isScrolled ? 'scrolled' : ''}`}>
       <div className="nav-container">
@@ -75,13 +93,15 @@ export default function Navbar() {
         {/* Desktop Links */}
         <ul className="nav-links">
           {navLinks.map((link) => (
-            <li key={link.id}>
+            <li key={link.id} className={link.line ? 'nav-item-with-list' : undefined}>
               <button
                 className={`nav-btn ${activeSection === link.id ? 'active' : ''}`}
                 onClick={() => handleLinkClick(link.id)}
               >
                 {link.label}
+                {link.line && <ChevronDown size={13} aria-hidden="true" />}
               </button>
+              {link.line && <ul className="nav-dropdown">{renderServiceLinks(link.line)}</ul>}
             </li>
           ))}
         </ul>
@@ -102,10 +122,15 @@ export default function Navbar() {
               <li key={link.id}>
                 <button
                   className={`mobile-nav-btn ${activeSection === link.id ? 'active' : ''}`}
-                  onClick={() => handleLinkClick(link.id)}
+                  onClick={() => link.line ? setOpenLine(openLine === link.line ? null : link.line) : handleLinkClick(link.id)}
+                  aria-expanded={link.line ? openLine === link.line : undefined}
                 >
                   {link.label}
+                  {link.line && <ChevronDown size={16} aria-hidden="true" className={openLine === link.line ? 'flipped' : undefined} />}
                 </button>
+                {link.line && openLine === link.line && (
+                  <ul className="mobile-service-links">{renderServiceLinks(link.line)}</ul>
+                )}
               </li>
             ))}
           </ul>

@@ -137,6 +137,38 @@
   flex-shrink: 0;
 }
 
+/* Commercial insurance and loan services */
+.footer-services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px;
+  margin-bottom: 60px;
+}
+
+.footer-services ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px 20px;
+}
+
+.footer-services a {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.footer-services a:hover {
+  color: var(--primary-gold);
+}
+
+@media (max-width: 768px) {
+  .footer-services {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Bottom elements */
 .footer-bottom {
   border-top: 1px solid var(--border-glass);
