@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
-import { attempt } from './attempt';
 import { 
   FiPlus, FiEdit, FiTrash2, FiSave, FiX, 
   FiMessageSquare, FiImage, FiUpload, FiFolder,
@@ -64,12 +63,15 @@ export default function TestimonialsCRUD() {
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this testimonial?')) {
-      attempt(() => deleteTestimonial(id));
+      deleteTestimonial(id);
     }
   };
 
   const handleToggleHide = (test) => {
-    attempt(() => updateTestimonial({ ...test, hidden: !test.hidden }));
+    updateTestimonial({
+      ...test,
+      hidden: !test.hidden
+    });
   };
 
   // Direct upload handler inside form
@@ -110,7 +112,7 @@ export default function TestimonialsCRUD() {
     setSelectedImage(null);
   };
 
-  const onSubmit = async (data) => {
+  const onSubmit = (data) => {
     const payload = {
       ...data,
       image_id: selectedImage ? selectedImage.id : null,
@@ -118,10 +120,13 @@ export default function TestimonialsCRUD() {
     };
 
     if (view === 'create') {
-      if (!(await attempt(() => addTestimonial(payload)))) return;
+      addTestimonial(payload);
       alert('Testimonial published successfully!');
     } else {
-      if (!(await attempt(() => updateTestimonial({ ...payload, id: activeTestId })))) return;
+      updateTestimonial({
+        ...payload,
+        id: activeTestId
+      });
       alert('Testimonial updated successfully!');
     }
     setView('list');

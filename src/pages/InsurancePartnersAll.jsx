@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useConfig } from '../config/AppContext';
 import { Shield, ArrowLeft } from 'lucide-react';
-import '../components/Services.css';
 import './PremiumPartnerPage.css';
 import '../sections/InsurancePartners.css';
 
@@ -11,9 +10,14 @@ export default function InsurancePartnersAll() {
   const navigate = useNavigate();
   const [imageErrors, setImageErrors] = useState({});
 
-  // Scroll to top on mount
+  // Scroll to top and set SEO titles
   useEffect(() => {
     window.scrollTo(0, 0);
+    document.title = "Our Trusted Insurance Partners | Shamsuddin Ratnani";
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', "View all our trusted insurance partners including LIC, Tata AIG, HDFC ERGO, Care Health, and Star Health. Compare policies and choose the best cover.");
+    }
   }, []);
 
   const getShortName = (name) => {
@@ -109,18 +113,6 @@ export default function InsurancePartnersAll() {
                   </div>
                 );
               })}
-            </div>
-
-            <div className="service-detail-grid partner-details">
-              {activePartners.filter(partner => partner.description).map((partner) => (
-                <section key={partner.id} className="glass-panel service-detail-panel">
-                  <h2>{partner.name}</h2>
-                  <p>{partner.description}</p>
-                  {partner.buttonLink?.startsWith('/') && (
-                    <Link to={partner.buttonLink} className="service-card-more">See {getShortName(partner.name)} plans</Link>
-                  )}
-                </section>
-              ))}
             </div>
           </div>
 

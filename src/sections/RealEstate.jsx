@@ -1,14 +1,12 @@
-import React, { lazy, useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import WhenVisible from '../components/WhenVisible';
+import RealEstateScene from '../components/RealEstateScene';
 import Button from '../components/Button';
 import { MapPin, Building, ArrowUpRight, BadgePercent, CheckCircle, Mail, Shield, X } from 'lucide-react';
 import { useConfig } from '../config/AppContext';
 import './RealEstate.css';
 import '../components/CardSlider.css';
 import RealEstateCard from '../components/RealEstateCard';
-
-const RealEstateScene = lazy(() => import('../components/RealEstateScene'));
 
 export default function RealEstate({ onSelectConsultation }) {
   const { agentConfig } = useConfig();
@@ -156,7 +154,7 @@ export default function RealEstate({ onSelectConsultation }) {
                 <span className="live-dot" />
                 <span>3D Wealth & Estate Visualizer</span>
               </div>
-              <WhenVisible className="estate-scene-slot"><RealEstateScene /></WhenVisible>
+              <RealEstateScene />
               
               <div className="scene-legend">
                 <div className="legend-item"><span className="legend-color gold" /> Luxury High-rise</div>

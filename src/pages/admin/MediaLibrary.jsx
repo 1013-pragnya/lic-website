@@ -195,18 +195,13 @@ export default function MediaLibrary({ onSelectImage, onClose }) {
     setRenamingValue(item.file_name);
   };
 
-  const handleSaveRename = async (id, e) => {
+  const handleSaveRename = (id, e) => {
     e.stopPropagation();
     if (!renamingValue.trim()) {
       showToast('error', 'Filename cannot be empty.');
       return;
     }
-    try {
-      await renameMediaItem(id, renamingValue.trim());
-    } catch (err) {
-      showToast('error', `Failed to rename image: ${err.message}`);
-      return;
-    }
+    renameMediaItem(id, renamingValue.trim());
     setRenamingId(null);
     showToast('success', 'Image renamed successfully.');
   };

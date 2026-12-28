@@ -7,11 +7,11 @@ import './RealEstateAll.css';
 import './PremiumPartnerPage.css';
 import './HealthInsuranceAll.css';
 
-import licLogo from '../assets/lic-logo.webp';
-import tataLogo from '../assets/tata-logo.webp';
-import hdfcLogo from '../assets/hdfc-logo.webp';
-import careLogo from '../assets/care-logo.webp';
-import starLogo from '../assets/star-logo.webp';
+import licLogo from '../assets/lic-logo.png';
+import tataLogo from '../assets/tata-logo.png';
+import hdfcLogo from '../assets/hdfc-logo.png';
+import careLogo from '../assets/care-logo.png';
+import starLogo from '../assets/star-logo.png';
 
 const iconMap = {
   Shield: Shield,
@@ -103,9 +103,14 @@ export default function HealthInsuranceAll() {
   // Pagination states
   const [visibleCount, setVisibleCount] = useState(8);
 
-  // Scroll to top on mount
+  // Scroll to top on mount and set SEO metadata
   useEffect(() => {
     window.scrollTo(0, 0);
+    document.title = "Compare Health & Life Insurance Plans | RRFS";
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', "Compare and choose from top-rated life and health insurance plans. Secure your family's future with sovereign guarantee options and premium health covers.");
+    }
   }, []);
 
   const plansList = (agentConfig?.plans || []).filter(plan => !plan.hidden);

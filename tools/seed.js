@@ -1,21 +1,40 @@
+import fs from 'fs';
+import path from 'path';
 import { createClient } from '@supabase/supabase-js';
 
 // Polyfill native WebSocket check for Node versions below 22
 global.WebSocket = class {};
 
-// Needs the project's secret key, because public visitors can no longer write content.
-// Pass both as environment variables. Never commit the secret key or give it a VITE_ name,
-// which would publish it with the website.
-const supabaseUrl = process.env.SUPABASE_URL;
-const secretKey = process.env.SUPABASE_SECRET_KEY;
+// 1. Resolve environment variables from .env.local or process args
+let supabaseUrl = process.env.VITE_SUPABASE_URL;
+let supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !secretKey) {
-  console.error('Set SUPABASE_URL and SUPABASE_SECRET_KEY first, then run: node tools/seed.js');
+try {
+  const envPath = path.resolve(process.cwd(), '.env.local');
+  if (fs.existsSync(envPath)) {
+    const envContent = fs.readFileSync(envPath, 'utf8');
+    const urlMatch = envContent.match(/VITE_SUPABASE_URL\s*=\s*(.+)/);
+    const keyMatch = envContent.match(/VITE_SUPABASE_ANON_KEY\s*=\s*(.+)/);
+    if (urlMatch) supabaseUrl = urlMatch[1].trim().replace(/['"]/g, '');
+    if (keyMatch) supabaseAnonKey = keyMatch[1].trim().replace(/['"]/g, '');
+  }
+} catch (e) {
+  console.log("No .env.local file loaded: ", e.message);
+}
+
+// Accept command line argument fallbacks
+if (process.argv[2]) supabaseUrl = process.argv[2];
+if (process.argv[3]) supabaseAnonKey = process.argv[3];
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  console.error("\x1b[31mError: Supabase URL and Anon Key are required.\x1b[0m");
+  console.error("Please either create a .env.local file in your root directory, or pass them as arguments:");
+  console.error("\n  node tools/seed.js <supabase_url> <supabase_anon_key>\n");
   process.exit(1);
 }
 
 console.log(`Connecting to Supabase at: ${supabaseUrl}`);
-const supabase = createClient(supabaseUrl, secretKey);
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 const DEFAULT_SETTINGS = [
   {
@@ -759,20 +778,48 @@ const DEFAULT_PROPERTIES = [
   }
 ];
 
+const DEFAULT_QUOTES = [
+  {
+    id: 'lead_1',
+    timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
+    name: "Rahul Sharma",
+    phone: "9876543210",
+    email: "rahul@gmail.com",
+    provider: "LIC",
+    category: "Life Insurance",
+    message: "Looking for a child education policy for my 5-year-old daughter. Need low premium and long term.",
+    status: "New"
+  },
+  {
+    id: 'lead_2',
+    timestamp: new Date(Date.now() - 3600000 * 48).toISOString(),
+    name: "Priya Nair",
+    phone: "8765432109",
+    email: "priya@yahoo.com",
+    provider: "Care Health",
+    category: "Health Insurance",
+    message: "Need a comprehensive health cover for my senior citizen parents. Do you offer cashless plans?",
+    status: "Contacted"
+  }
+];
+
+const DEFAULT_CONTACTS = [
+  {
+    id: 'contact_1',
+    timestamp: new Date(Date.now() - 3600000 * 12).toISOString(),
+    name: "Rajesh Kumar",
+    phone: "7654321098",
+    email: "rajesh@outlook.com",
+    plan: "life",
+    property_interest: "residential",
+    message: "I want to schedule an appointment this Saturday to discuss commercial real estate investment properties.",
+    status: "New"
+  }
+];
+
 const seedData = async () => {
   try {
-    // Only for a brand new database. Never overwrite real content.
-    for (const table of ['settings', 'plans', 'real_estate', 'testimonials']) {
-      const { data, error } = await supabase.from(table).select('*').limit(1);
-      if (error) throw new Error(error.message);
-      if (data.length > 0) {
-        console.error('The database already has content, so nothing was changed.');
-        process.exitCode = 1;
-        return;
-      }
-    }
-
-    console.log("Seeding an empty database with the default content...");
+    console.log("Seeding Database Tables using UPSERT (Duplicate Protection Enabled)...");
 
     // 1. Settings
     console.log("-> Seeding 'settings'...");
@@ -813,6 +860,16 @@ const seedData = async () => {
     console.log("-> Seeding 'real_estate'...");
     const { error: propertiesErr } = await supabase.from('real_estate').upsert(DEFAULT_PROPERTIES);
     if (propertiesErr) console.error("Error seeding real estate: ", propertiesErr);
+
+    // 9. Quotes
+    console.log("-> Seeding 'quotes'...");
+    const { error: quotesErr } = await supabase.from('quotes').upsert(DEFAULT_QUOTES);
+    if (quotesErr) console.error("Error seeding quotes: ", quotesErr);
+
+    // 10. Contacts
+    console.log("-> Seeding 'contacts'...");
+    const { error: contactsErr } = await supabase.from('contacts').upsert(DEFAULT_CONTACTS);
+    if (contactsErr) console.error("Error seeding contacts: ", contactsErr);
 
     console.log("\x1b[32m✔ Seeding completed successfully!\x1b[0m");
   } catch (err) {

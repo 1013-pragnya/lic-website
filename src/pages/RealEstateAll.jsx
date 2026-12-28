@@ -21,9 +21,14 @@ export default function RealEstateAll() {
   // Pagination states
   const [visibleCount, setVisibleCount] = useState(8);
 
-  // Scroll to top on mount
+  // Scroll to top on mount and set SEO meta tags
   useEffect(() => {
     window.scrollTo(0, 0);
+    document.title = "Premium Real Estate Investments | Hyderabad Properties";
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', "Explore premium villas, apartments, gated communities, commercial spaces, and investment properties in prime locations across Hyderabad.");
+    }
   }, []);
 
   const propertiesList = (agentConfig?.realEstate || []).filter(prop => !prop.hidden);

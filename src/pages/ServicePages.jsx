@@ -2,14 +2,27 @@ import { useEffect } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, FileText, UserCheck, MessageSquare, Phone, Shield } from 'lucide-react';
 import { useConfig } from '../config/AppContext';
-import { SERVICE_LINES, serviceImage, servicePath, servicesForLine } from '../config/serviceLines';
+import { SERVICE_LINES, serviceImage, servicesForLine } from '../config/serviceLines';
 import { serviceIcons } from '../components/serviceIcons';
 import ServiceCard from '../components/ServiceCard';
 import Button from '../components/Button';
 import './PremiumPartnerPage.css';
 import '../components/Services.css';
 
-const splitBlocks = (text) => (text || '').split(/\n\s*\n/).map(block => block.trim()).filter(Boolean);
+function usePageMeta(title, description) {
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="description"]');
+    const previousTitle = document.title;
+    const previousDescription = meta?.getAttribute('content') || '';
+    window.scrollTo(0, 0);
+    document.title = title;
+    meta?.setAttribute('content', description);
+    return () => {
+      document.title = previousTitle;
+      meta?.setAttribute('content', previousDescription);
+    };
+  }, [title, description]);
+}
 
 function ServiceHero({ backTo, backLabel, badge, title, text, image, children }) {
   return (
@@ -35,7 +48,7 @@ export function ServiceLinePage({ line }) {
   const { agentConfig } = useConfig();
   const info = SERVICE_LINES[line];
   const services = servicesForLine(agentConfig?.services, line);
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  usePageMeta(`${info.label} | ${agentConfig?.name}`, info.intro);
 
   return (
     <div className="premium-partner-page">
@@ -58,11 +71,7 @@ function ServiceDetails({ service, info }) {
   const { agentConfig } = useConfig();
   const navigate = useNavigate();
   const Icon = serviceIcons[service.icon] || Shield;
-  useEffect(() => { window.scrollTo(0, 0); }, []);
-
-  const overview = splitBlocks(service.overview);
-  const faqs = splitBlocks(service.faqs).map(block => block.split('\n').map(line => line.trim()));
-  const others = servicesForLine(agentConfig?.services, service.line).filter(s => s.id !== service.id);
+  usePageMeta(`${service.title} | ${agentConfig?.name}`, service.description);
 
   const phone = agentConfig?.contact?.phone || '';
   const whatsapp = (agentConfig?.contact?.whatsapp || '').replace(/\D/g, '');
@@ -93,12 +102,6 @@ function ServiceDetails({ service, info }) {
       </ServiceHero>
 
       <main className="container service-page-body">
-        {overview.length > 0 && (
-          <section className="service-overview">
-            <h2>About {service.title.toLowerCase()} in Hyderabad</h2>
-            {overview.map((text) => <p key={text}>{text}</p>)}
-          </section>
-        )}
         <div className="service-detail-grid">
           {service.benefits?.length > 0 && (
             <section className="glass-panel service-detail-panel">
@@ -137,23 +140,6 @@ function ServiceDetails({ service, info }) {
             </section>
           )}
         </div>
-        {faqs.length > 0 && (
-          <section className="service-faqs">
-            <h2>Common questions</h2>
-            {faqs.map(([question, ...answer]) => (
-              <div key={question}>
-                <h3>{question}</h3>
-                <p>{answer.join(' ')}</p>
-              </div>
-            ))}
-          </section>
-        )}
-        {others.length > 0 && (
-          <nav className="service-others" aria-label={`Other ${info.label.toLowerCase()}`}>
-            <h2>Other {info.label.toLowerCase()}</h2>
-            {others.map((other) => <Link key={other.id} to={servicePath(other)}>{other.title}</Link>)}
-          </nav>
-        )}
         <p className="service-note">{info.note}</p>
       </main>
     </div>

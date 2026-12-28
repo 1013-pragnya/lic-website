@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import { FiExternalLink, FiCpu, FiWifi, FiMenu } from 'react-icons/fi';
 import AdminSidebar from './AdminSidebar';
-import { supabase } from '../lib/supabaseClient';
 import '../pages/admin/AdminPanel.css';
 
 export default function AdminLayout() {
@@ -11,9 +10,14 @@ export default function AdminLayout() {
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    supabase?.auth.getSession().then(({ data }) => {
-      setUser({ name: 'Administrator', role: 'Admin', email: data.session?.user.email });
-    });
+    try {
+      const activeSession = localStorage.getItem('admin_session_active');
+      if (activeSession) {
+        setUser(JSON.parse(activeSession));
+      }
+    } catch (e) {
+      console.error('Failed to parse admin session user:', e);
+    }
 
     const handleResize = () => {
       setIsMobile(window.innerWidth < 1200);

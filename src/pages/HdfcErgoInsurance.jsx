@@ -7,11 +7,11 @@ import './RealEstateAll.css';
 import './PremiumPartnerPage.css';
 import '../sections/Plans.css';
 
-import licLogo from '../assets/lic-logo.webp';
-import tataLogo from '../assets/tata-logo.webp';
-import hdfcLogo from '../assets/hdfc-logo.webp';
-import careLogo from '../assets/care-logo.webp';
-import starLogo from '../assets/star-logo.webp';
+import licLogo from '../assets/lic-logo.png';
+import tataLogo from '../assets/tata-logo.png';
+import hdfcLogo from '../assets/hdfc-logo.png';
+import careLogo from '../assets/care-logo.png';
+import starLogo from '../assets/star-logo.png';
 
 function CardBanner({ src, alt, provider }) {
   const [loaded, setLoaded] = useState(false);
@@ -85,9 +85,14 @@ export default function HdfcErgoInsurance() {
   const navigate = useNavigate();
   const [selectedPlan, setSelectedPlan] = useState(null);
 
-  // Scroll to top on mount
+  // Scroll to top on mount and set SEO meta tags
   useEffect(() => {
     window.scrollTo(0, 0);
+    document.title = "HDFC ERGO Health Insurance Plans | Shamsuddin Ratnani";
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', "Comprehensive health and general insurance plans from HDFC ERGO with cashless benefits and extensive coverage across India.");
+    }
   }, []);
 
   const plans = (agentConfig?.plans || []).filter(

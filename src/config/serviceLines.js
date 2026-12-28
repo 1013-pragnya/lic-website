@@ -1,5 +1,3 @@
-import { serviceGuides } from './serviceGuides';
-
 // Commercial insurance and loan services.
 // These are the built-in defaults. Once an admin edits them, the saved copy
 // (settings table, key "service_lines") is used instead.
@@ -312,11 +310,6 @@ export const defaultServices = [
     hidden: false
   }
 ];
-
-// Adds the longer page text to services that do not have their own yet, including
-// lists saved by an admin before this text existed
-export const withGuides = (services) =>
-  services.map(s => ({ ...serviceGuides[s.id], ...s }));
 
 export const servicesForLine = (services, line) =>
   (services || []).filter(s => s.line === line && !s.hidden);

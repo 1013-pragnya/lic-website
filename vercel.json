@@ -1,45 +1,8 @@
 {
-  "redirects": [
-    { "source": "/assets/child-secure-plan.png", "destination": "/assets/child-secure-plan.webp", "permanent": false },
-    { "source": "/assets/care-travel-insurance.png", "destination": "/assets/care-travel-insurance.webp", "permanent": false },
-    { "source": "/assets/tata-aig-medicare-select.png", "destination": "/assets/tata-aig-medicare-select.webp", "permanent": false },
-    { "source": "/assets/lic-retirement-planning.png", "destination": "/assets/lic-retirement-planning.webp", "permanent": false },
-    { "source": "/assets/care-supreme-plan.png", "destination": "/assets/care-supreme-plan.webp", "permanent": false },
-    { "source": "/assets/lic-logo.png", "destination": "/assets/lic-logo.webp", "permanent": false },
-    { "source": "/assets/care-logo.png", "destination": "/assets/care-logo.webp", "permanent": false },
-    { "source": "/assets/hdfc-logo.png", "destination": "/assets/hdfc-logo.webp", "permanent": false },
-    { "source": "/assets/star-logo.png", "destination": "/assets/star-logo.webp", "permanent": false },
-    { "source": "/assets/tata-logo.png", "destination": "/assets/tata-logo.webp", "permanent": false }
-  ],
   "rewrites": [
-    { "source": "/admin", "destination": "/app.html" },
-    { "source": "/admin/(.*)", "destination": "/app.html" },
-    { "source": "/login", "destination": "/app.html" },
-    { "source": "/insurance/commercial/:service", "destination": "/app.html" },
-    { "source": "/loans/:service", "destination": "/app.html" }
-  ],
-  "headers": [
     {
       "source": "/(.*)",
-      "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://dxuoaxgfwugpitffmyub.supabase.co; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" }
-      ]
-    },
-    {
-      "source": "/admin(.*)",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex" }
-      ]
-    },
-    {
-      "source": "/login",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex" }
-      ]
+      "destination": "/index.html"
     }
   ]
 }

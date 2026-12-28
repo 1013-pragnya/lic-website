@@ -5,7 +5,7 @@ import {
   FiMessageSquare, FiHome, FiImage, FiPhone, 
   FiShare2, FiFileText, FiSettings, FiLogOut, FiActivity, FiBriefcase
 } from 'react-icons/fi';
-import { logout } from '../config/auth';
+import { mockAuthService } from '../config/api';
 
 export default function AdminSidebar({ user, isOpen, isMobile, onClose }) {
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ export default function AdminSidebar({ user, isOpen, isMobile, onClose }) {
 
   const handleLogout = async () => {
     if (window.confirm('Are you sure you want to log out?')) {
-      await logout();
+      await mockAuthService.logout();
       navigate('/admin/login');
     }
   };
@@ -210,7 +210,7 @@ export default function AdminSidebar({ user, isOpen, isMobile, onClose }) {
         </div>
         <div className="user-details">
           <span className="user-name">{user?.name || 'Administrator'}</span>
-          <span className="user-role">{user?.role || 'Admin'}</span>
+          <span className="user-role">{user?.role || 'Super Admin'}</span>
         </div>
         <button onClick={handleLogout} className="logout-btn" title="Log Out">
           <FiLogOut />

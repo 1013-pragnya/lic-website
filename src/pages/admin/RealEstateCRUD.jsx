@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
-import { attempt } from './attempt';
 import { 
   FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiHome, 
   FiArrowUp, FiArrowDown, FiEye, FiEyeOff, FiStar,
@@ -107,16 +106,22 @@ export default function RealEstateCRUD() {
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this property listing?')) {
-      attempt(() => deleteRealEstate(id));
+      deleteRealEstate(id);
     }
   };
 
   const handleToggleFeatured = (prop) => {
-    attempt(() => updateRealEstate({ ...prop, featured: !prop.featured }));
+    updateRealEstate({
+      ...prop,
+      featured: !prop.featured
+    });
   };
 
   const handleToggleHide = (prop) => {
-    attempt(() => updateRealEstate({ ...prop, hidden: !prop.hidden }));
+    updateRealEstate({
+      ...prop,
+      hidden: !prop.hidden
+    });
   };
 
   const handleMove = (index, direction) => {
@@ -126,16 +131,19 @@ export default function RealEstateCRUD() {
       const temp = updated[index];
       updated[index] = updated[swapWith];
       updated[swapWith] = temp;
-      attempt(() => reorderProperties(updated));
+      reorderProperties(updated);
     }
   };
 
-  const onSubmit = async (data) => {
+  const onSubmit = (data) => {
     if (view === 'create') {
-      if (!(await attempt(() => addRealEstate(data)))) return;
+      addRealEstate(data);
       alert('Property listing created successfully!');
     } else {
-      if (!(await attempt(() => updateRealEstate({ ...data, id: activePropId })))) return;
+      updateRealEstate({
+        ...data,
+        id: activePropId
+      });
       alert('Property listing updated successfully!');
     }
     setView('list');

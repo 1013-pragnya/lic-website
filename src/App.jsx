@@ -1,5 +1,5 @@
-import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 
 // Public Landing Components
 import Navbar from './components/Navbar';
@@ -17,9 +17,26 @@ import Testimonials from './sections/Testimonials';
 import Contact from './sections/Contact';
 import Footer from './components/Footer';
 
-import Seo from './components/Seo';
-import HomeIntro from './sections/HomeIntro';
-import NotFound from './pages/NotFound';
+// Admin Portal Components
+import ErrorBoundary from './components/ErrorBoundary';
+import ProtectedRoute from './components/ProtectedRoute';
+import AdminLayout from './components/AdminLayout';
+import Login from './pages/admin/Login';
+import Dashboard from './pages/admin/Dashboard';
+import HeroSection from './pages/admin/HeroSection';
+import AboutSection from './pages/admin/AboutSection';
+import PlansCRUD from './pages/admin/PlansCRUD';
+import BenefitsCRUD from './pages/admin/BenefitsCRUD';
+import TestimonialsCRUD from './pages/admin/TestimonialsCRUD';
+import RealEstateCRUD from './pages/admin/RealEstateCRUD';
+import GalleryManagement from './pages/admin/GalleryManagement';
+import ContactInfo from './pages/admin/ContactInfo';
+import SocialLinks from './pages/admin/SocialLinks';
+import QuotesList from './pages/admin/QuotesList';
+import Settings from './pages/admin/Settings';
+import ServicesCRUD from './pages/admin/ServicesCRUD';
+import PartnersCRUD from './pages/admin/PartnersCRUD';
+import MediaLibrary from './pages/admin/MediaLibrary';
 
 // Public Listing Pages
 import RealEstateAll from './pages/RealEstateAll';
@@ -30,8 +47,6 @@ import HdfcErgoInsurance from './pages/HdfcErgoInsurance';
 import CareHealthInsurance from './pages/CareHealthInsurance';
 import InsurancePartnersAll from './pages/InsurancePartnersAll';
 import { ServiceLinePage, ServiceDetailPage } from './pages/ServicePages';
-
-const AdminApp = lazy(() => import('./AdminApp'));
 
 function playChime() {
   try {
@@ -64,11 +79,11 @@ function playChime() {
 function PublicLandingPage() {
   const [consultationTab, setConsultationTab] = useState('insurance');
   const [quotePreFill, setQuotePreFill] = useState(null);
-  const { search, hash } = useLocation();
+  const navigate = useNavigate();
 
   // Sync URL parameters to prefill form and scroll down
   useEffect(() => {
-    const params = new URLSearchParams(search);
+    const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
     if (tab === 'property' || tab === 'insurance') {
       setConsultationTab(tab);
@@ -80,7 +95,7 @@ function PublicLandingPage() {
       setQuotePreFill({ service });
     }
 
-    if (hash === '#contact') {
+    if (window.location.hash === '#contact') {
       setTimeout(() => {
         const el = document.getElementById('contact');
         if (el) {
@@ -91,7 +106,7 @@ function PublicLandingPage() {
         }
       }, 300);
     }
-  }, [search, hash]);
+  }, [window.location.search, window.location.hash]);
 
   const handleGetQuoteTrigger = (plan) => {
     let formProvider = 'LIC';
@@ -130,7 +145,6 @@ function PublicLandingPage() {
       <main>
         <ScrollingBanner />
         <Hero />
-        <HomeIntro />
         <InsurancePartners />
         <About />
         <Plans onGetQuote={handleGetQuoteTrigger} />
@@ -151,19 +165,6 @@ function PublicLandingPage() {
 export default function App() {
   const [toast, setToast] = useState(null);
   const navigate = useNavigate();
-  const readingPosition = useRef(0);
-
-  // Swap the ready-made copy of the page for the live one, keeping the visitor's place
-  useLayoutEffect(() => {
-    const copy = document.getElementById('prerendered');
-    if (!copy) return;
-    readingPosition.current = window.scrollY;
-    copy.remove();
-  }, []);
-  useEffect(() => {
-    if (readingPosition.current) window.scrollTo(0, readingPosition.current);
-    readingPosition.current = 0;
-  }, []);
 
   // Set up live notification listener
   useEffect(() => {
@@ -189,7 +190,6 @@ export default function App() {
 
   return (
     <>
-      <Seo />
       <Routes>
         {/* Public Landing Page */}
         <Route path="/" element={<PublicLandingPage />} />
@@ -207,11 +207,37 @@ export default function App() {
         <Route path="/loans" element={<ServiceLinePage line="loans" />} />
         <Route path="/loans/:serviceId" element={<ServiceDetailPage line="loans" />} />
 
-        {/* Admin area, loaded only when it is opened */}
-        <Route path="/login" element={<Navigate to="/admin/login" replace />} />
-        <Route path="/admin/*" element={<Suspense fallback={null}><AdminApp /></Suspense>} />
+        {/* Admin Login */}
+        <Route path="/admin/login" element={<Login />} />
 
-        <Route path="*" element={<NotFound />} />
+        {/* Public Redirects */}
+        <Route path="/login" element={<Navigate to="/admin/login" replace />} />
+
+        {/* Protected Admin Routing */}
+        <Route path="/admin" element={
+          <ProtectedRoute>
+            <ErrorBoundary>
+              <AdminLayout />
+            </ErrorBoundary>
+          </ProtectedRoute>
+        }>
+          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="hero" element={<HeroSection />} />
+          <Route path="about" element={<AboutSection />} />
+          <Route path="plans" element={<PlansCRUD />} />
+          <Route path="services" element={<ServicesCRUD />} />
+          <Route path="partners" element={<PartnersCRUD />} />
+          <Route path="benefits" element={<BenefitsCRUD />} />
+          <Route path="media" element={<MediaLibrary />} />
+          <Route path="testimonials" element={<TestimonialsCRUD />} />
+          <Route path="real-estate" element={<RealEstateCRUD />} />
+          <Route path="gallery" element={<GalleryManagement />} />
+          <Route path="contact" element={<ContactInfo />} />
+          <Route path="socials" element={<SocialLinks />} />
+          <Route path="quotes" element={<QuotesList />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
       </Routes>
 
       {/* Live Admin Toast Notification Alert */}

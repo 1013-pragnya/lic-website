@@ -52,8 +52,6 @@ export default function ServicesCRUD() {
       idealFor: service?.idealFor || '',
       eligibility: (service?.eligibility || []).join('\n'),
       documents: (service?.documents || []).join('\n'),
-      overview: service?.overview || '',
-      faqs: service?.faqs || '',
       hidden: service?.hidden || false
     });
     setImage({ image: service?.image || '', imageId: service?.imageId || '' });
@@ -334,16 +332,6 @@ export default function ServicesCRUD() {
               <label className="admin-label" htmlFor="service-ideal">Best Suited To</label>
               <textarea id="service-ideal" className="admin-input" style={{ minHeight: '110px' }} {...register('idealFor')} />
             </div>
-          </div>
-
-          <div className="admin-form-group">
-            <label className="admin-label" htmlFor="service-overview">About This Service (leave an empty line between paragraphs)</label>
-            <textarea id="service-overview" className="admin-input" style={{ minHeight: '160px' }} {...register('overview')} />
-          </div>
-
-          <div className="admin-form-group">
-            <label className="admin-label" htmlFor="service-faqs">Common Questions (question on one line, answer on the next, then an empty line)</label>
-            <textarea id="service-faqs" className="admin-input" style={{ minHeight: '160px' }} {...register('faqs')} />
           </div>
 
           <div className="admin-form-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexDirection: 'row' }}>

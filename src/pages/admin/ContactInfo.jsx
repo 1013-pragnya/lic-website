@@ -1,7 +1,6 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
-import { attempt } from './attempt';
 import { FiSave, FiPhoneCall } from 'react-icons/fi';
 
 export default function ContactInfo() {
@@ -19,9 +18,12 @@ export default function ContactInfo() {
     }
   });
 
-  const onSubmit = async (data) => {
-    if (await attempt(() => updateContact(data))) {
+  const onSubmit = (data) => {
+    try {
+      updateContact(data);
       alert('Contact Information updated successfully!');
+    } catch (e) {
+      alert('Error updating Contact Info: ' + e.message);
     }
   };
 
