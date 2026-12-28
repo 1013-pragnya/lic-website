@@ -493,3 +493,10 @@ body, p *, li, li *, label,
     @apply font-sans;
   }
 }
+/* The ready-made copy of a page has no scroll animations, so show everything */
+#prerendered .reveal-anim,
+#prerendered .plan-card,
+#prerendered .partner-card {
+  opacity: 1;
+  transform: none;
+}

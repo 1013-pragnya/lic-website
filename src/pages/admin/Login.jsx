@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiLock, FiUser, FiEye, FiEyeOff, FiShield, FiAlertCircle } from 'react-icons/fi';
-import { mockAuthService } from '../../config/api';
+import { login, sendPasswordReset } from '../../config/auth';
 import './AdminPanel.css';
 
 export default function Login() {
@@ -15,46 +15,21 @@ export default function Login() {
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState('');
-  const [newCustomPassword, setNewCustomPassword] = useState('');
-  const [newCustomPasscode, setNewCustomPasscode] = useState('');
   const [recoverySuccessMsg, setRecoverySuccessMsg] = useState('');
   const [recoveryErrorMsg, setRecoveryErrorMsg] = useState('');
 
-  const handleSetNewPasswordFromModal = (e) => {
+  const handleRequestReset = async (e) => {
     e.preventDefault();
     setRecoverySuccessMsg('');
     setRecoveryErrorMsg('');
-
-    if (!newCustomPassword || newCustomPassword.trim().length < 4) {
-      setRecoveryErrorMsg('Please enter a valid password (at least 4 characters).');
-      return;
+    try {
+      await sendPasswordReset(recoveryEmail);
+      setRecoverySuccessMsg('If that email has an account, a reset link is on its way. Please check your inbox.');
+    } catch (err) {
+      setRecoveryErrorMsg(err.message);
     }
-
-    const emailToSet = recoveryEmail.trim() || 'rrfsshams@gmail.com';
-    const passcodeToSet = newCustomPasscode.trim() || '7492';
-    
-    localStorage.setItem('admin_email', emailToSet);
-    localStorage.setItem('admin_password', newCustomPassword);
-    localStorage.setItem('admin_passcode', passcodeToSet);
-
-    setRecoverySuccessMsg(`Password successfully updated! You can now log in using:\nEmail: ${emailToSet}\nPassword: ${newCustomPassword}`);
-    setTimeout(() => {
-      setShowForgotModal(false);
-      setRecoverySuccessMsg('');
-    }, 2000);
   };
 
-  const handleResetDefaults = () => {
-    localStorage.setItem('admin_email', 'rrfsshams@gmail.com');
-    localStorage.setItem('admin_password', 'LicAdmin#2026!SecuredPass');
-    localStorage.setItem('admin_passcode', '7492');
-    setRecoverySuccessMsg('Admin credentials restored to default settings.');
-    setTimeout(() => {
-      setShowForgotModal(false);
-      setRecoverySuccessMsg('');
-    }, 1800);
-  };
-  
   const from = location.state?.from?.pathname || '/admin/dashboard';
   const queryParams = new URLSearchParams(location.search);
   const isExpired = queryParams.get('expired') === 'true';
@@ -63,7 +38,7 @@ export default function Login() {
     setIsLoading(true);
     setErrorMsg('');
     try {
-      await mockAuthService.login(data.passcode, data.password);
+      await login(data.email, data.password);
       navigate(from, { replace: true });
     } catch (err) {
       setErrorMsg(err.message || 'Authentication failed. Please check credentials.');
@@ -253,27 +228,29 @@ export default function Login() {
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="form-group">
-            <label className="form-label">Email Address / Passcode</label>
+            <label className="form-label" htmlFor="login-email">Email Address</label>
             <div className="input-wrapper">
               <FiUser className="input-icon" />
               <input
-                type="text"
-                placeholder="rrfsshams@gmail.com or 7492"
+                id="login-email"
+                type="email"
+                autoComplete="username"
+                placeholder="Enter your email"
                 className="login-input"
-                {...register('passcode', { 
-                  required: 'Email or Passcode is required'
-                })}
+                {...register('email', { required: 'Email is required' })}
               />
             </div>
-            {errors.passcode && <span className="field-error">{errors.passcode.message}</span>}
+            {errors.email && <span className="field-error">{errors.email.message}</span>}
           </div>
 
           <div className="form-group">
-            <label className="form-label">Password</label>
+            <label className="form-label" htmlFor="login-password">Password</label>
             <div className="input-wrapper">
               <FiLock className="input-icon" />
               <input
+                id="login-password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 placeholder="Enter password"
                 className="login-input"
                 {...register('password', { required: 'Password is required' })}
@@ -321,9 +298,9 @@ export default function Login() {
           padding: '20px'
         }}>
           <div className="login-card" style={{ maxWidth: '440px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h3 className="logo-title" style={{ fontSize: '1.2rem', marginBottom: '8px', color: 'var(--primary-gold)' }}>Reset / Create Password</h3>
+            <h3 className="logo-title" style={{ fontSize: '1.2rem', marginBottom: '8px', color: 'var(--primary-gold)' }}>Reset Password</h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', lineHeight: '1.5', marginBottom: '20px' }}>
-              Create a new admin password below, or restore system defaults if needed.
+              Enter your admin email and we'll send you a link to set a new password.
             </p>
 
             {recoverySuccessMsg && (
@@ -338,62 +315,33 @@ export default function Login() {
               </div>
             )}
 
-            <form onSubmit={handleSetNewPasswordFromModal}>
-              <div className="form-group" style={{ marginBottom: '14px' }}>
-                <label className="form-label">Admin Email Address</label>
+            <form onSubmit={handleRequestReset}>
+              <div className="form-group" style={{ marginBottom: '20px' }}>
+                <label className="form-label" htmlFor="reset-email">Admin Email Address</label>
                 <input
+                  id="reset-email"
                   type="email"
                   className="login-input"
-                  placeholder="rrfsshams@gmail.com"
+                  autoComplete="username"
                   value={recoveryEmail}
                   onChange={(e) => setRecoveryEmail(e.target.value)}
-                />
-              </div>
-
-              <div className="form-group" style={{ marginBottom: '14px' }}>
-                <label className="form-label">New Password</label>
-                <input
-                  type="password"
-                  className="login-input"
-                  placeholder="Enter new password"
-                  value={newCustomPassword}
-                  onChange={(e) => setNewCustomPassword(e.target.value)}
                   required
                 />
               </div>
 
-              <div className="form-group" style={{ marginBottom: '20px' }}>
-                <label className="form-label">New Passcode (Numeric)</label>
-                <input
-                  type="text"
-                  className="login-input"
-                  placeholder="7492"
-                  value={newCustomPasscode}
-                  onChange={(e) => setNewCustomPasscode(e.target.value)}
-                />
-              </div>
-
               <button type="submit" className="admin-btn admin-btn-primary" style={{ width: '100%', marginBottom: '12px' }}>
-                Save New Password
+                Send Reset Link
               </button>
             </form>
 
-            <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '16px', display: 'flex', gap: '10px' }}>
-              <button 
-                type="button" 
-                onClick={handleResetDefaults} 
-                className="admin-btn admin-btn-secondary"
-                style={{ flex: 1, fontSize: '0.78rem' }}
-              >
-                Reset Defaults
-              </button>
+            <div>
               <button 
                 type="button" 
                 onClick={() => setShowForgotModal(false)} 
                 className="admin-btn admin-btn-secondary"
-                style={{ flex: 1, fontSize: '0.78rem' }}
+                style={{ width: '100%', fontSize: '0.78rem' }}
               >
-                Cancel
+                Close
               </button>
             </div>
           </div>

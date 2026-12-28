@@ -1,26 +1,24 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
+import { changePassword, MIN_PASSWORD_LENGTH } from '../../config/auth';
+import { attempt } from './attempt';
 import { FiSave, FiSettings } from 'react-icons/fi';
 
 export default function Settings() {
   const { agentConfig, updateSettings } = useConfig();
   const settings = agentConfig?.settings || {};
 
-  const [adminEmail, setAdminEmail] = useState(localStorage.getItem('admin_email') || 'rrfsshams@gmail.com');
-  const [adminPassword, setAdminPassword] = useState(localStorage.getItem('admin_password') || 'LicAdmin#2026!SecuredPass');
-  const [adminPasscode, setAdminPasscode] = useState(localStorage.getItem('admin_passcode') || '7492');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
-  const handleSaveCredentials = (e) => {
+  const handleChangePassword = async (e) => {
     e.preventDefault();
-    if (!adminEmail || !adminPassword || !adminPasscode) {
-      alert('All credentials fields are required.');
-      return;
+    if (await attempt(() => changePassword(currentPassword, newPassword))) {
+      setCurrentPassword('');
+      setNewPassword('');
+      alert('Password changed successfully!');
     }
-    localStorage.setItem('admin_email', adminEmail);
-    localStorage.setItem('admin_password', adminPassword);
-    localStorage.setItem('admin_passcode', adminPasscode);
-    alert('Admin login credentials updated successfully!');
   };
 
   const { register, handleSubmit } = useForm({
@@ -36,12 +34,9 @@ export default function Settings() {
     }
   });
 
-  const onSubmit = (data) => {
-    try {
-      updateSettings(data);
+  const onSubmit = async (data) => {
+    if (await attempt(() => updateSettings(data))) {
       alert('Global settings and SEO metadata saved successfully!');
-    } catch (e) {
-      alert('Error updating Settings: ' + e.message);
     }
   };
 
@@ -178,57 +173,25 @@ export default function Settings() {
         </div>
       </form>
 
-      {/* Change Admin Credentials */}
+      {/* Change password */}
       <h3 style={{ fontSize: '0.9rem', color: 'var(--white)', marginTop: '40px', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.05em', borderTop: '1px solid var(--border-glass)', paddingTop: '20px' }}>
-        Change Administrator Credentials
+        Change Your Password
       </h3>
-      <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', fontSize: '0.82rem' }}>
-        Update the secure email address, password, and passcode used to access this Admin Panel.
-      </p>
-
-      <form onSubmit={handleSaveCredentials}>
+      <form onSubmit={handleChangePassword}>
         <div className="admin-form-row">
           <div className="admin-form-group">
-            <label className="admin-label">Login Email Address</label>
-            <input
-              type="email"
-              className="admin-input"
-              value={adminEmail}
-              onChange={(e) => setAdminEmail(e.target.value)}
-              placeholder="rrfsshams@gmail.com"
-              required
-            />
+            <label className="admin-label" htmlFor="current-password">Current Password</label>
+            <input id="current-password" type="password" autoComplete="current-password" className="admin-input" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
           </div>
-
           <div className="admin-form-group">
-            <label className="admin-label">Login Passcode (Numeric)</label>
-            <input
-              type="text"
-              className="admin-input"
-              value={adminPasscode}
-              onChange={(e) => setAdminPasscode(e.target.value)}
-              placeholder="7492"
-              required
-            />
+            <label className="admin-label" htmlFor="new-password">New Password (at least {MIN_PASSWORD_LENGTH} characters)</label>
+            <input id="new-password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} className="admin-input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
           </div>
         </div>
-
-        <div className="admin-form-group">
-          <label className="admin-label">New Password</label>
-          <input
-            type="password"
-            className="admin-input"
-            value={adminPassword}
-            onChange={(e) => setAdminPassword(e.target.value)}
-            placeholder="Enter new password"
-            required
-          />
-        </div>
-
         <div style={{ marginTop: '20px' }}>
           <button type="submit" className="admin-btn admin-btn-primary">
             <FiSave />
-            <span>Update Credentials</span>
+            <span>Change Password</span>
           </button>
         </div>
       </form>

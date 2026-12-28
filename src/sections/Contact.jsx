@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle2, Clock } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useConfig } from '../config/AppContext';
 import Button from '../components/Button';
 import EnquiryError from '../components/EnquiryError';
@@ -7,6 +8,7 @@ import './Contact.css';
 
 export default function Contact({ activeTab: propActiveTab, setActiveTab: propSetActiveTab }) {
   const { agentConfig, submitContact } = useConfig();
+  const { search } = useLocation();
   const [localActiveTab, setLocalActiveTab] = useState('insurance');
   const activeTab = propActiveTab || localActiveTab;
   const setActiveTab = propSetActiveTab || setLocalActiveTab;
@@ -27,7 +29,7 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
 
   // Sync dropdown options from URL parameters
   React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(search);
     const planParam = params.get('plan');
     if (planParam) {
       setFormData(prev => ({ ...prev, plan: planParam }));
@@ -36,7 +38,7 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
     if (propParam) {
       setFormData(prev => ({ ...prev, propertyInterest: propParam }));
     }
-  }, [window.location.search]);
+  }, [search]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -52,12 +54,12 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
     const newContact = {
       id: enquiryId.current,
       timestamp: new Date().toISOString(),
-      name: formData.name,
-      phone: formData.phone,
-      email: formData.email,
+      name: formData.name.trim(),
+      phone: formData.phone.trim(),
+      email: formData.email.trim(),
       plan: formData.plan,
       propertyInterest: formData.propertyInterest,
-      message: formData.message,
+      message: formData.message.trim(),
       status: 'New'
     };
 
@@ -216,6 +218,9 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
                         type="text" 
                         id="name"
                         name="name"
+                        pattern=".*\S.*"
+                        title="Please enter your name"
+                        maxLength={200}
                         value={formData.name}
                         onChange={handleChange}
                         placeholder="e.g. Amit Sharma"
@@ -246,6 +251,7 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
                           type="email" 
                           id="email"
                           name="email"
+                          maxLength={320}
                           value={formData.email}
                           onChange={handleChange}
                           placeholder="name@gmail.com"
@@ -297,6 +303,7 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
                       <textarea 
                         id="message"
                         name="message"
+                        maxLength={5000}
                         value={formData.message}
                         onChange={handleChange}
                         placeholder={activeTab === 'insurance' 

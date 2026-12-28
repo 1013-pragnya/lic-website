@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useConfig } from '../../config/AppContext';
+import { attempt } from './attempt';
 import { 
   FiFileText, FiPhoneCall, FiTrash2, FiMessageSquare, 
   FiPhone, FiMail, FiCalendar, FiClock, FiSearch, FiRefreshCw 
@@ -10,7 +11,7 @@ export default function QuotesList() {
     quotes, contacts, 
     updateQuoteStatus, deleteQuote, 
     updateContactStatus, deleteContact,
-    agentConfig
+    agentConfig, enquiriesError
   } = useConfig();
 
   const [activeTab, setActiveTab] = useState('quotes'); // 'quotes' or 'contacts'
@@ -34,15 +35,15 @@ export default function QuotesList() {
   const filteredQuotes = quotes.filter(q => 
     q.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     q.phone.includes(searchQuery) ||
-    q.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    q.provider.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    q.category.toLowerCase().includes(searchQuery.toLowerCase())
+    (q.email || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (q.provider || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (q.category || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const filteredContacts = contacts.filter(c => 
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.phone.includes(searchQuery) ||
-    c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (c.email || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
     (c.message && c.message.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
@@ -54,6 +55,10 @@ export default function QuotesList() {
       <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', fontSize: '0.9rem' }}>
         Review and manage leads, change pipeline status, and contact clients directly via Phone, Email, or WhatsApp.
       </p>
+
+      {enquiriesError && (
+        <p role="alert" style={{ color: '#ef4444', marginBottom: '16px' }}>Could not load enquiries: {enquiriesError}</p>
+      )}
 
       {/* Toolbar */}
       <div style={{
@@ -173,7 +178,7 @@ export default function QuotesList() {
                     <td>
                       <select 
                         value={lead.status}
-                        onChange={(e) => updateQuoteStatus(lead.id, e.target.value)}
+                        onChange={(e) => { const { value } = e.target; attempt(() => updateQuoteStatus(lead.id, value)); }}
                         style={{
                           padding: '4px 8px',
                           borderRadius: '4px',
@@ -200,7 +205,7 @@ export default function QuotesList() {
                           <FiMessageSquare />
                         </button>
                         <button 
-                          onClick={() => deleteQuote(lead.id)}
+                          onClick={() => window.confirm('Permanently delete this enquiry?') && attempt(() => deleteQuote(lead.id))}
                           className="admin-btn admin-btn-danger"
                           style={{ padding: '8px 12px' }}
                           title="Delete Submission"
@@ -267,7 +272,7 @@ export default function QuotesList() {
                     <td>
                       <select 
                         value={contact.status}
-                        onChange={(e) => updateContactStatus(contact.id, e.target.value)}
+                        onChange={(e) => { const { value } = e.target; attempt(() => updateContactStatus(contact.id, value)); }}
                         style={{
                           padding: '4px 8px',
                           borderRadius: '4px',
@@ -294,7 +299,7 @@ export default function QuotesList() {
                           <FiMessageSquare />
                         </button>
                         <button 
-                          onClick={() => deleteContact(contact.id)}
+                          onClick={() => window.confirm('Permanently delete this enquiry?') && attempt(() => deleteContact(contact.id))}
                           className="admin-btn admin-btn-danger"
                           style={{ padding: '8px 12px' }}
                           title="Delete Submission"

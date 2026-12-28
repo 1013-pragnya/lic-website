@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import { agentConfig } from './agentConfig';
 import { getImageBinary, saveImageBinary, deleteImageBinary } from './mediaStorage';
 import { supabase } from '../lib/supabaseClient';
-import { defaultServices } from './serviceLines';
+import { defaultServices, withGuides } from './serviceLines';
 
 // Asynchronous helper to map media blobs to local object URLs on startup
 const resolveMedia = async (mediaItems) => {
@@ -29,27 +29,43 @@ const resolveMedia = async (mediaItems) => {
   }));
 };
 
-const AppContext = createContext(null);
+export const AppContext = createContext(null);
 
-// Saves a visitor's enquiry. Resolves only once the database confirms it.
+// Runs a database write and throws if it did not take effect. An update or delete
+// blocked by the access rules reports no error, it just matches no rows, so those
+// are asked to return the changed row and "none" counts as a failure.
+const mustSave = async (query, expectRow = false) => {
+  const { data, error } = await query;
+  if (error) {
+    throw new Error(error.code === '42501' ? 'You do not have permission. Please sign in again.' : error.message);
+  }
+  if (expectRow && !data?.length) {
+    throw new Error('Nothing was changed. Your login may have expired, please sign in again.');
+  }
+};
+
+// Saves a public enquiry. Resolves only once the database confirms it.
 const insertEnquiry = async (table, row) => {
   if (!supabase) throw new Error('The database is not connected.');
   const { error } = await supabase.from(table).insert([row]).abortSignal(AbortSignal.timeout(20000));
   // 23505: this same enquiry was already saved by an earlier attempt whose reply was lost
-  if (error && error.code !== '23505') {
-    console.error(`Supabase ${table} insert error:`, error);
-    throw new Error(error.message);
-  }
+  if (error && error.code !== '23505') throw new Error(error.message);
 };
 
-// Keeps the browser's backup copy. The database is the real record, so a full or
-// blocked browser store must not make a successful save look like a failure.
+// Keeps the browser's backup copy of public content. The database is the real record, so a
+// full or blocked browser store must not make a successful save look like a failure.
 const saveBrowserCopy = (key, value) => {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch (err) {
     console.warn(`Could not keep a browser copy of ${key}:`, err);
   }
+};
+
+// Older versions kept admin passwords and copies of enquiries in the browser
+const clearOldPrivateData = () => {
+  ['admin_email', 'admin_password', 'admin_passcode', 'admin_jwt_token', 'admin_session_active',
+    'rrfs_quotes', 'rrfs_contact_submissions'].forEach(key => localStorage.removeItem(key));
 };
 
 const hexToRgb = (hex) => {
@@ -226,10 +242,99 @@ const mapPartnerToDb = (p) => ({
   sort_order: p.sort_order || 0
 });
 
+// Loads the public website content. Enquiries are loaded separately, for admins only.
+// Also used by the build to write the page files.
+export const fetchContent = async (db) => {
+  const [
+    plansRes,
+    realEstateRes,
+    testimonialsRes,
+    partnersRes,
+    bannersRes,
+    benefitsRes,
+    mediaRes,
+    settingsRes
+  ] = await Promise.all([
+    db.from('plans').select('*').order('sort_order', { ascending: true }),
+    db.from('real_estate').select('*').order('sort_order', { ascending: true }),
+    db.from('testimonials').select('*').order('sort_order', { ascending: true }),
+    db.from('partners').select('*').order('sort_order', { ascending: true }),
+    db.from('banners').select('*').order('sort_order', { ascending: true }),
+    db.from('benefits').select('*').order('sort_order', { ascending: true }),
+    db.from('media').select('*').order('uploaded_at', { ascending: false }),
+    db.from('settings').select('*')
+  ]);
+
+  // If core tables don't exist (returns a Postgres relation error), throw to trigger local storage backup fallback
+  if (plansRes.error || realEstateRes.error || testimonialsRes.error) {
+    console.warn("Supabase tables not found. Please run the supabase_schema.sql script in your Supabase console.");
+    throw new Error("Supabase tables not found. Falling back to local offline storage.");
+  }
+
+  const plansDb = plansRes.data;
+  const realEstateDb = realEstateRes.data;
+  const testimonialsDb = testimonialsRes.data;
+  const partnersDb = partnersRes.data;
+  const bannersDb = bannersRes.data;
+  const benefitsDb = benefitsRes.data;
+  const mediaDb = mediaRes.data;
+  const settingsDb = settingsRes.data;
+
+  // Transform settings rows into single settings object
+  const settingsMap = {};
+  (settingsDb || []).forEach(row => {
+    settingsMap[row.key] = row.value;
+  });
+
+  const about = settingsMap['about_settings'] || {};
+  const contact = settingsMap['contact_settings'] || {};
+  const sliderSettings = settingsMap['slider_settings'] || {};
+  const branding = settingsMap['site_settings'] || {};
+  const gallery = settingsMap['gallery_settings'] || [];
+  const hero = settingsMap['hero'] || {};
+
+  // Construct agentConfig state using DB data
+  return {
+    name: about.name || agentConfig.name,
+    title: about.title || agentConfig.title,
+    education: about.education || agentConfig.education,
+    licBadge: about.licBadge || agentConfig.licBadge,
+    experience: about.experience || agentConfig.experience,
+    familiesSecured: about.familiesSecured || agentConfig.familiesSecured,
+    claimsSettled: about.claimsSettled || agentConfig.claimsSettled,
+    aboutText: about.aboutText || agentConfig.aboutText,
+    photoUrl: about.photoUrl || agentConfig.photoUrl,
+    photos: about.photos || agentConfig.photos || [],
+    contact: {
+      phone: contact.phone || agentConfig.contact.phone,
+      phoneSecondary: contact.phoneSecondary || agentConfig.contact.phoneSecondary,
+      email: contact.email || agentConfig.contact.email,
+      address: contact.address || agentConfig.contact.address,
+      whatsapp: contact.whatsapp || agentConfig.contact.whatsapp,
+      whatsappSecondary: contact.whatsappSecondary || agentConfig.contact.whatsappSecondary,
+      workingHours: contact.workingHours || agentConfig.contact.workingHours,
+      social: contact.social || agentConfig.contact.social
+    },
+    plans: (plansDb || []).map(p => ({ ...p })),
+    partners: (partnersDb || []).map(mapDbToPartner),
+    realEstate: (realEstateDb || []).map(mapDbToProperty),
+    testimonials: (testimonialsDb || []).map(t => ({ ...t })),
+    media: (mediaDb || []).map(m => ({ ...m })),
+    banners: (bannersDb || []).map(b => mapDbToBanner(b, settingsMap['banner_extras'])),
+    benefits: (benefitsDb || []).map(b => ({ ...b })),
+    gallery: gallery,
+    services: withGuides(settingsMap['service_lines'] || defaultServices),
+    settings: branding,
+    sliderSettings: sliderSettings,
+    hero: hero
+  };
+};
+
 export const AppProvider = ({ children }) => {
   const [config, setConfig] = useState(null);
   const [quotes, setQuotes] = useState([]);
   const [contacts, setContacts] = useState([]);
+  const [enquiriesError, setEnquiriesError] = useState('');
   const [loading, setLoading] = useState(true);
 
   // Helper to save configuration locally
@@ -248,9 +353,6 @@ export const AppProvider = ({ children }) => {
 
     if (newConfig.settings) {
       applyThemeColors(newConfig.settings);
-      document.title = newConfig.settings.seoTitle || document.title;
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) metaDesc.setAttribute('content', newConfig.settings.seoDescription || '');
     }
   };
 
@@ -261,7 +363,7 @@ export const AppProvider = ({ children }) => {
       let currentConfig;
       if (localConfig) {
         currentConfig = JSON.parse(localConfig);
-        currentConfig.services = currentConfig.services || defaultServices;
+        currentConfig.services = withGuides(currentConfig.services || defaultServices);
         // Force sync structure defaults
         currentConfig.plans = agentConfig.plans;
         currentConfig.partners = agentConfig.partners;
@@ -279,7 +381,7 @@ export const AppProvider = ({ children }) => {
       } else {
         currentConfig = {
           ...agentConfig,
-          services: defaultServices,
+          services: withGuides(defaultServices),
           hero: {
             badge: "Authorized Advisor: LIC, Tata AIG, Care Health, Star Health",
             title: "SECURE YOUR FUTURE WITH INSURANCE & REAL ESTATE",
@@ -358,60 +460,6 @@ export const AppProvider = ({ children }) => {
       setConfig(currentConfig);
       applyThemeColors(currentConfig.settings);
 
-      // Load quotes
-      const localQuotes = localStorage.getItem('rrfs_quotes');
-      if (localQuotes) {
-        setQuotes(JSON.parse(localQuotes));
-      } else {
-        const defaultQuotes = [
-          {
-            id: 'lead_1',
-            timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
-            name: "Rahul Sharma",
-            phone: "9876543210",
-            email: "rahul@gmail.com",
-            provider: "LIC",
-            category: "Life Insurance",
-            message: "Looking for a child education policy for my 5-year-old daughter. Need low premium and long term.",
-            status: "New"
-          },
-          {
-            id: 'lead_2',
-            timestamp: new Date(Date.now() - 3600000 * 48).toISOString(),
-            name: "Priya Nair",
-            phone: "8765432109",
-            email: "priya@yahoo.com",
-            provider: "Care Health",
-            category: "Health Insurance",
-            message: "Need a comprehensive health cover for my senior citizen parents. Do you offer cashless plans?",
-            status: "Contacted"
-          }
-        ];
-        localStorage.setItem('rrfs_quotes', JSON.stringify(defaultQuotes));
-        setQuotes(defaultQuotes);
-      }
-
-      // Load contacts
-      const localContacts = localStorage.getItem('rrfs_contact_submissions');
-      if (localContacts) {
-        setContacts(JSON.parse(localContacts));
-      } else {
-        const defaultContacts = [
-          {
-            id: 'contact_1',
-            timestamp: new Date(Date.now() - 3600000 * 12).toISOString(),
-            name: "Rajesh Kumar",
-            phone: "7654321098",
-            email: "rajesh@outlook.com",
-            plan: "life",
-            propertyInterest: "residential",
-            message: "I want to schedule an appointment this Saturday to discuss commercial real estate investment properties.",
-            status: "New"
-          }
-        ];
-        localStorage.setItem('rrfs_contact_submissions', JSON.stringify(defaultContacts));
-        setContacts(defaultContacts);
-      }
     } catch (e) {
       console.error("Local offline storage initialization failed", e);
     }
@@ -425,372 +473,9 @@ export const AppProvider = ({ children }) => {
           throw new Error("Supabase is not configured.");
         }
 
-        // 1. Check and Seed database if tables are empty
-        const { data: plansCheck, error: plansErr } = await supabase.from('plans').select('id');
-        const { data: reCheck, error: reErr } = await supabase.from('real_estate').select('id');
-        const { data: testCheck, error: testErr } = await supabase.from('testimonials').select('id');
-
-        const noPlans = !plansCheck || plansCheck.length === 0;
-        const noRe = !reCheck || reCheck.length === 0;
-        const noTest = !testCheck || testCheck.length === 0;
-
-        if (noPlans && noRe && noTest && !plansErr && !reErr && !testErr) {
-          console.log("Supabase tables are empty. Seeding default data...");
-          
-          // Seed settings
-          const { error: settingsErr } = await supabase.from('settings').upsert([
-            {
-              key: 'about_settings',
-              value: {
-                name: agentConfig.name,
-                title: agentConfig.title,
-                education: agentConfig.education || 'M.Com',
-                licBadge: agentConfig.licBadge || 'Authorized Advisor: LIC, Tata AIG, Care Health, Star Health',
-                experience: agentConfig.experience,
-                familiesSecured: agentConfig.familiesSecured,
-                claimsSettled: agentConfig.claimsSettled,
-                aboutText: agentConfig.aboutText,
-                photoUrl: agentConfig.photoUrl,
-                photos: agentConfig.photos || []
-              }
-            },
-            {
-              key: 'contact_settings',
-              value: agentConfig.contact
-            },
-            {
-              key: 'slider_settings',
-              value: {
-                autoPlay: true,
-                duration: 5000,
-                transitionSpeed: 0.8,
-                animationType: 'fade',
-                infiniteLoop: true,
-                showDots: true,
-                showArrows: true
-              }
-            },
-            {
-              key: 'site_settings',
-              value: {
-                logoText: "RR INSURANCE &\nFINANCIAL SERVICES",
-                logoUrl: "",
-                faviconUrl: "",
-                primaryColor: "#cfa844",
-                secondaryColor: "#050a17",
-                seoTitle: "Shamsuddin Ratnani | Authorized LIC Insurance & Real Estate Consultant",
-                seoDescription: "Secure your family's future and grow your wealth with Shamsuddin Ratnani, authorized senior LIC insurance advisor.",
-                seoKeywords: "LIC Agent, Life Insurance Corporation, Shamsuddin Ratnani, Financial Planner, Term Insurance"
-              }
-            },
-            {
-              key: 'gallery_settings',
-              value: [
-                { id: 'g1', url: '/assets/shamsuddin-suit1.jpg', caption: 'Professional Portrait' },
-                { id: 'g2', url: '/assets/shamsuddin-suit2.jpg', caption: 'Financial Advisory Session' },
-                { id: 'g3', url: '/assets/shamsuddin-office1.jpg', caption: 'Office Consultation Room' },
-                { id: 'g4', url: '/assets/shamsuddin-office2.jpg', caption: 'Client Meeting' },
-                { id: 'g5', url: '/assets/shamsuddin-event.jpg', caption: 'Award Ceremony' }
-              ]
-            },
-            {
-              key: 'hero',
-              value: {
-                badge: "Authorized Advisor: LIC, Tata AIG, Care Health, Star Health",
-                title: "SECURE YOUR FUTURE WITH INSURANCE & REAL ESTATE",
-                description: "Protect your family, health, assets, and investments with trusted insurance solutions and premium real estate opportunities.",
-                primaryButtonText: "GET FREE QUOTE",
-                secondaryButtonText: "EXPLORE SERVICES",
-                familiesCount: "1,200+",
-                backgroundImage: ""
-              }
-            }
-          ]);
-          if (settingsErr) throw new Error("Settings seeding failed: " + settingsErr.message);
-
-          // Seed banners
-          const { error: bannersErr } = await supabase.from('banners').upsert([
-            {
-              id: 'banner_1',
-              badge: "Authorized Advisor: LIC, Tata AIG, Care Health, Star Health",
-              title: "SECURE YOUR FUTURE WITH INSURANCE & REAL ESTATE",
-              description: "Protect your family, health, assets, and investments with trusted insurance solutions and premium real estate opportunities.",
-              primary_button_text: "GET FREE QUOTE",
-              secondary_button_text: "EXPLORE SERVICES",
-              families_count: "1,200+",
-              background_image: "",
-              hidden: false,
-              sort_order: 0
-            },
-            {
-              id: 'banner_2',
-              badge: "Premium Real Estate Ventures in Hyderabad",
-              title: "PREMIUM REAL ESTATE PORTFOLIO",
-              description: "Explore luxury villas, commercial spaces, and high-yielding land investments in Hyderabad's prime growth corridors.",
-              primary_button_text: "EXPLORE PORTFOLIO",
-              secondary_button_text: "BOOK CONSULTATION",
-              families_count: "1,200+",
-              background_image: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&q=80&w=1920",
-              hidden: false,
-              sort_order: 1
-            }
-          ]);
-          if (bannersErr) throw new Error("Banners seeding failed: " + bannersErr.message);
-
-          // Seed benefits
-          const { error: benefitsErr } = await supabase.from('benefits').upsert([
-            { id: 'b1', icon: 'Shield', title: 'Sovereign Guarantee', description: 'All LIC policies are backed by the sovereign guarantee of the Government of India, ensuring absolute safety.', hidden: false, sort_order: 0 },
-            { id: 'b2', icon: 'Award', title: '18+ Years Experience', description: 'Serving clients with trust, helping them navigate complex financial options and securing their assets.', hidden: false, sort_order: 1 },
-            { id: 'b3', icon: 'Heart', title: '99.2% Claim Settlement', description: 'Hassle-free claims processing with dedicated support when you and your family need it the most.', hidden: false, sort_order: 2 },
-            { id: 'b4', icon: 'TrendingUp', title: 'Wealth Appreciation', description: 'Expert guidance on real estate investments in high-growth corridors of Hyderabad to build passive wealth.', hidden: false, sort_order: 3 },
-            { id: 'b5', icon: 'Users', title: '1,200+ Secured Families', description: 'A growing community of satisfied clients who trust us for their life, health, and property needs.', hidden: false, sort_order: 4 },
-            { id: 'b6', icon: 'Clock', title: '24/7 Dedicated Support', description: 'Direct assistance via WhatsApp, phone, or email to answer any inquiries or help during emergencies.', hidden: false, sort_order: 5 }
-          ]);
-          if (benefitsErr) throw new Error("Benefits seeding failed: " + benefitsErr.message);
-
-          // Seed default media
-          const mediaToInsert = agentConfig.media.map(m => ({
-            id: m.id,
-            file_name: m.file_name,
-            original_name: m.original_name,
-            file_url: m.file_url,
-            file_size: m.file_size,
-            mime_type: m.mime_type,
-            width: m.width,
-            height: m.height,
-            uploaded_at: m.uploaded_at
-          }));
-          const { error: mediaErr } = await supabase.from('media').upsert(mediaToInsert);
-          if (mediaErr) throw new Error("Media seeding failed: " + mediaErr.message);
-
-          // Seed testimonials
-          const testimonialsToInsert = agentConfig.testimonials.map((t, idx) => ({
-            id: t.id,
-            client_name: t.client_name,
-            client_location: t.client_location,
-            policy_name: t.policy_name,
-            review: t.review,
-            image_id: t.image_id,
-            hidden: false,
-            sort_order: idx
-          }));
-          const { error: testimonialsErr } = await supabase.from('testimonials').upsert(testimonialsToInsert);
-          if (testimonialsErr) throw new Error("Testimonials seeding failed: " + testimonialsErr.message);
-
-          // Seed partners
-          const partnersToInsert = agentConfig.partners.map((p, idx) => ({
-            id: p.id,
-            name: p.name,
-            category: p.category,
-            logo: p.logo,
-            description: p.description,
-            button_text: p.buttonText || 'VIEW PLANS',
-            button_link: p.buttonLink || '',
-            hidden: false,
-            sort_order: idx
-          }));
-          const { error: partnersErr } = await supabase.from('partners').upsert(partnersToInsert);
-          if (partnersErr) throw new Error("Partners seeding failed: " + partnersErr.message);
-
-          // Seed plans
-          const plansToInsert = agentConfig.plans.map((p, idx) => ({
-            id: p.id,
-            title: p.title,
-            provider: p.provider,
-            category: p.category,
-            tagline: p.tagline,
-            icon: p.icon,
-            description: p.description,
-            logo: p.logo,
-            image: p.image,
-            benefits: p.benefits,
-            eligibility: p.eligibility,
-            hidden: false,
-            sort_order: idx
-          }));
-          const { error: plansInsertErr } = await supabase.from('plans').upsert(plansToInsert);
-          if (plansInsertErr) throw new Error("Plans seeding failed: " + plansInsertErr.message);
-
-          // Seed real estate
-          const propertiesToInsert = agentConfig.realEstate.map((p, idx) => ({
-            id: p.id,
-            title: p.title,
-            category: p.category,
-            location: p.location,
-            type: p.type,
-            benefits: p.benefits,
-            price: p.price,
-            image: p.image,
-            price_card_image: p.priceCardImage || '',
-            map_image: p.mapImage || '',
-            developer: p.developer,
-            approvals: p.approvals || [],
-            gift: p.gift || '',
-            highlights: p.highlights || [],
-            investment_benefits: p.investmentBenefits || [],
-            location_advantages: p.locationAdvantages || [],
-            trust_badges: p.trustBadges || [],
-            status: p.status || 'Available',
-            featured: p.featured || false,
-            hidden: p.hidden || false,
-            sort_order: idx
-          }));
-          const { error: propertiesInsertErr } = await supabase.from('real_estate').upsert(propertiesToInsert);
-          if (propertiesInsertErr) throw new Error("Real estate seeding failed: " + propertiesInsertErr.message);
-
-          // Seed default quotes
-          const defaultQuotes = [
-            {
-              id: 'lead_1',
-              timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
-              name: "Rahul Sharma",
-              phone: "9876543210",
-              email: "rahul@gmail.com",
-              provider: "LIC",
-              category: "Life Insurance",
-              message: "Looking for a child education policy for my 5-year-old daughter. Need low premium and long term.",
-              status: "New"
-            },
-            {
-              id: 'lead_2',
-              timestamp: new Date(Date.now() - 3600000 * 48).toISOString(),
-              name: "Priya Nair",
-              phone: "8765432109",
-              email: "priya@yahoo.com",
-              provider: "Care Health",
-              category: "Health Insurance",
-              message: "Need a comprehensive health cover for my senior citizen parents. Do you offer cashless plans?",
-              status: "Contacted"
-            }
-          ];
-          const { error: quotesErr } = await supabase.from('quotes').upsert(defaultQuotes);
-          if (quotesErr) throw new Error("Quotes seeding failed: " + quotesErr.message);
-
-          // Seed default contacts
-          const defaultContacts = [
-            {
-              id: 'contact_1',
-              timestamp: new Date(Date.now() - 3600000 * 12).toISOString(),
-              name: "Rajesh Kumar",
-              phone: "7654321098",
-              email: "rajesh@outlook.com",
-              plan: "life",
-              property_interest: "residential",
-              message: "I want to schedule an appointment this Saturday to discuss commercial real estate investment properties.",
-              status: "New"
-            }
-          ];
-          const { error: contactsErr } = await supabase.from('contacts').upsert(defaultContacts);
-          if (contactsErr) throw new Error("Contacts seeding failed: " + contactsErr.message);
-        }
-
-
-
-        // 2. Fetch all collections from Supabase
-        const [
-          plansRes,
-          realEstateRes,
-          testimonialsRes,
-          partnersRes,
-          bannersRes,
-          benefitsRes,
-          mediaRes,
-          settingsRes,
-          quotesRes,
-          contactsRes
-        ] = await Promise.all([
-          supabase.from('plans').select('*').order('sort_order', { ascending: true }),
-          supabase.from('real_estate').select('*').order('sort_order', { ascending: true }),
-          supabase.from('testimonials').select('*').order('sort_order', { ascending: true }),
-          supabase.from('partners').select('*').order('sort_order', { ascending: true }),
-          supabase.from('banners').select('*').order('sort_order', { ascending: true }),
-          supabase.from('benefits').select('*').order('sort_order', { ascending: true }),
-          supabase.from('media').select('*').order('uploaded_at', { ascending: false }),
-          supabase.from('settings').select('*'),
-          supabase.from('quotes').select('*').order('timestamp', { ascending: false }),
-          supabase.from('contacts').select('*').order('timestamp', { ascending: false })
-        ]);
-
-        // If core tables don't exist (returns a Postgres relation error), throw to trigger local storage backup fallback
-        if (plansRes.error || realEstateRes.error || testimonialsRes.error) {
-          console.warn("Supabase tables not found. Please run the supabase_schema.sql script in your Supabase console.");
-          throw new Error("Supabase tables not found. Falling back to local offline storage.");
-        }
-
-        const plansDb = plansRes.data;
-        const realEstateDb = realEstateRes.data;
-        const testimonialsDb = testimonialsRes.data;
-        const partnersDb = partnersRes.data;
-        const bannersDb = bannersRes.data;
-        const benefitsDb = benefitsRes.data;
-        const mediaDb = mediaRes.data;
-        const settingsDb = settingsRes.data;
-        const quotesDb = quotesRes.data;
-        const contactsDb = contactsRes.data;
-
-        // Transform settings rows into single settings object
-        const settingsMap = {};
-        (settingsDb || []).forEach(row => {
-          settingsMap[row.key] = row.value;
-        });
-
-        const about = settingsMap['about_settings'] || {};
-        const contact = settingsMap['contact_settings'] || {};
-        const sliderSettings = settingsMap['slider_settings'] || {};
-        const branding = settingsMap['site_settings'] || {};
-        const gallery = settingsMap['gallery_settings'] || [];
-        const hero = settingsMap['hero'] || {};
-
-        // Construct agentConfig state using DB data
-        const currentConfig = {
-          name: about.name || agentConfig.name,
-          title: about.title || agentConfig.title,
-          education: about.education || agentConfig.education,
-          licBadge: about.licBadge || agentConfig.licBadge,
-          experience: about.experience || agentConfig.experience,
-          familiesSecured: about.familiesSecured || agentConfig.familiesSecured,
-          claimsSettled: about.claimsSettled || agentConfig.claimsSettled,
-          aboutText: about.aboutText || agentConfig.aboutText,
-          photoUrl: about.photoUrl || agentConfig.photoUrl,
-          photos: about.photos || agentConfig.photos || [],
-          contact: {
-            phone: contact.phone || agentConfig.contact.phone,
-            phoneSecondary: contact.phoneSecondary || agentConfig.contact.phoneSecondary,
-            email: contact.email || agentConfig.contact.email,
-            address: contact.address || agentConfig.contact.address,
-            whatsapp: contact.whatsapp || agentConfig.contact.whatsapp,
-            whatsappSecondary: contact.whatsappSecondary || agentConfig.contact.whatsappSecondary,
-            workingHours: contact.workingHours || agentConfig.contact.workingHours,
-            social: contact.social || agentConfig.contact.social
-          },
-          plans: (plansDb || []).map(p => ({ ...p })),
-          partners: (partnersDb || []).map(mapDbToPartner),
-          realEstate: (realEstateDb || []).map(mapDbToProperty),
-          testimonials: (testimonialsDb || []).map(t => ({ ...t })),
-          media: (mediaDb || []).map(m => ({ ...m })),
-          banners: (bannersDb || []).map(b => mapDbToBanner(b, settingsMap['banner_extras'])),
-          benefits: (benefitsDb || []).map(b => ({ ...b })),
-          gallery: gallery,
-          services: settingsMap['service_lines'] || defaultServices,
-          settings: branding,
-          sliderSettings: sliderSettings,
-          hero: hero
-        };
-
-        // Apply theme colors and SEO
+        const currentConfig = await fetchContent(supabase);
         applyThemeColors(currentConfig.settings);
-        if (currentConfig.settings) {
-          document.title = currentConfig.settings.seoTitle || document.title;
-          const metaDesc = document.querySelector('meta[name="description"]');
-          if (metaDesc) metaDesc.setAttribute('content', currentConfig.settings.seoDescription || '');
-        }
-
         setConfig(currentConfig);
-        setQuotes(quotesDb || []);
-        setContacts((contactsDb || []).map(c => ({
-          ...c,
-          propertyInterest: c.property_interest
-        })));
       } catch (err) {
         console.error("Failed to initialize database configurations, using localStorage backup", err);
         await loadLocalBackup();
@@ -799,6 +484,7 @@ export const AppProvider = ({ children }) => {
       }
     };
 
+    if (supabase) clearOldPrivateData();
     initData();
   }, []);
 
@@ -815,29 +501,6 @@ export const AppProvider = ({ children }) => {
           console.error("Failed to sync storage configuration change:", err);
         }
       }
-      if (e.key === 'rrfs_quotes') {
-        try {
-          const localQuotes = localStorage.getItem('rrfs_quotes');
-          if (localQuotes) {
-            setQuotes(JSON.parse(localQuotes));
-          }
-        } catch (err) {
-          console.error("Failed to sync storage quotes change:", err);
-        }
-      }
-      if (e.key === 'rrfs_contact_submissions') {
-        try {
-          const localContacts = localStorage.getItem('rrfs_contact_submissions');
-          if (localContacts) {
-            setContacts(JSON.parse(localContacts).map(c => ({
-              ...c,
-              propertyInterest: c.property_interest || c.propertyInterest
-            })));
-          }
-        } catch (err) {
-          console.error("Failed to sync storage contacts change:", err);
-        }
-      }
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
@@ -846,7 +509,7 @@ export const AppProvider = ({ children }) => {
   // Section Save Functions
   const updateHero = async (hero) => {
     if (supabase) {
-      await supabase.from('settings').upsert({ key: 'hero', value: hero, updated_at: new Date().toISOString() });
+      await mustSave(supabase.from('settings').upsert({ key: 'hero', value: hero, updated_at: new Date().toISOString() }));
     }
     saveConfig({ ...config, hero });
   };
@@ -866,7 +529,7 @@ export const AppProvider = ({ children }) => {
       photos: config?.photos || agentConfig.photos
     };
     if (supabase) {
-      await supabase.from('settings').upsert({ key: 'about_settings', value: updatedAbout, updated_at: new Date().toISOString() });
+      await mustSave(supabase.from('settings').upsert({ key: 'about_settings', value: updatedAbout, updated_at: new Date().toISOString() }));
     }
     saveConfig({
       ...config,
@@ -885,7 +548,7 @@ export const AppProvider = ({ children }) => {
       workingHours: contact.workingHours
     };
     if (supabase) {
-      await supabase.from('settings').upsert({ key: 'contact_settings', value: updatedContact, updated_at: new Date().toISOString() });
+      await mustSave(supabase.from('settings').upsert({ key: 'contact_settings', value: updatedContact, updated_at: new Date().toISOString() }));
     }
     saveConfig({
       ...config,
@@ -899,7 +562,7 @@ export const AppProvider = ({ children }) => {
       social
     };
     if (supabase) {
-      await supabase.from('settings').upsert({ key: 'contact_settings', value: updatedContact, updated_at: new Date().toISOString() });
+      await mustSave(supabase.from('settings').upsert({ key: 'contact_settings', value: updatedContact, updated_at: new Date().toISOString() }));
     }
     saveConfig({
       ...config,
@@ -909,7 +572,7 @@ export const AppProvider = ({ children }) => {
 
   const updateSettings = async (settings) => {
     if (supabase) {
-      await supabase.from('settings').upsert({ key: 'site_settings', value: settings, updated_at: new Date().toISOString() });
+      await mustSave(supabase.from('settings').upsert({ key: 'site_settings', value: settings, updated_at: new Date().toISOString() }));
     }
     saveConfig({ ...config, settings });
   };
@@ -919,7 +582,7 @@ export const AppProvider = ({ children }) => {
     const id = 'plan_' + Date.now();
     const newPlan = { ...plan, id, sort_order: (config?.plans || []).length };
     if (supabase) {
-      await supabase.from('plans').insert([newPlan]);
+      await mustSave(supabase.from('plans').insert([newPlan]));
     }
     const plans = [...(config?.plans || []), newPlan];
     saveConfig({ ...config, plans });
@@ -927,7 +590,7 @@ export const AppProvider = ({ children }) => {
 
   const updatePlan = async (updatedPlan) => {
     if (supabase) {
-      await supabase.from('plans').update(updatedPlan).eq('id', updatedPlan.id);
+      await mustSave(supabase.from('plans').update(updatedPlan).eq('id', updatedPlan.id).select('id'), true);
     }
     const plans = (config?.plans || []).map(p => p.id === updatedPlan.id ? updatedPlan : p);
     saveConfig({ ...config, plans });
@@ -935,7 +598,7 @@ export const AppProvider = ({ children }) => {
 
   const deletePlan = async (id) => {
     if (supabase) {
-      await supabase.from('plans').delete().eq('id', id);
+      await mustSave(supabase.from('plans').delete().eq('id', id).select('id'), true);
     }
     const plans = (config?.plans || []).filter(p => p.id !== id);
     saveConfig({ ...config, plans });
@@ -946,7 +609,7 @@ export const AppProvider = ({ children }) => {
     const id = 'b_' + Date.now();
     const newBenefit = { ...benefit, id, sort_order: (config?.benefits || []).length };
     if (supabase) {
-      await supabase.from('benefits').insert([newBenefit]);
+      await mustSave(supabase.from('benefits').insert([newBenefit]));
     }
     const benefits = [...(config?.benefits || []), newBenefit];
     saveConfig({ ...config, benefits });
@@ -954,7 +617,7 @@ export const AppProvider = ({ children }) => {
 
   const updateBenefit = async (updatedBenefit) => {
     if (supabase) {
-      await supabase.from('benefits').update(updatedBenefit).eq('id', updatedBenefit.id);
+      await mustSave(supabase.from('benefits').update(updatedBenefit).eq('id', updatedBenefit.id).select('id'), true);
     }
     const benefits = (config?.benefits || []).map(b => b.id === updatedBenefit.id ? updatedBenefit : b);
     saveConfig({ ...config, benefits });
@@ -962,7 +625,7 @@ export const AppProvider = ({ children }) => {
 
   const deleteBenefit = async (id) => {
     if (supabase) {
-      await supabase.from('benefits').delete().eq('id', id);
+      await mustSave(supabase.from('benefits').delete().eq('id', id).select('id'), true);
     }
     const benefits = (config?.benefits || []).filter(b => b.id !== id);
     saveConfig({ ...config, benefits });
@@ -984,7 +647,7 @@ export const AppProvider = ({ children }) => {
       updated_at: new Date().toISOString()
     };
     if (supabase) {
-      await supabase.from('testimonials').insert([newTest]);
+      await mustSave(supabase.from('testimonials').insert([newTest]));
     }
     const testimonials = [...(config?.testimonials || []), newTest];
     saveConfig({ ...config, testimonials });
@@ -1001,7 +664,7 @@ export const AppProvider = ({ children }) => {
       updated_at: new Date().toISOString()
     };
     if (supabase) {
-      await supabase.from('testimonials').update(toUpdate).eq('id', updatedTest.id);
+      await mustSave(supabase.from('testimonials').update(toUpdate).eq('id', updatedTest.id).select('id'), true);
     }
     const testimonials = (config?.testimonials || []).map(t => t.id === updatedTest.id ? { ...t, ...toUpdate } : t);
     saveConfig({ ...config, testimonials });
@@ -1009,7 +672,7 @@ export const AppProvider = ({ children }) => {
 
   const deleteTestimonial = async (id) => {
     if (supabase) {
-      await supabase.from('testimonials').delete().eq('id', id);
+      await mustSave(supabase.from('testimonials').delete().eq('id', id).select('id'), true);
     }
     const testimonials = (config?.testimonials || []).filter(t => t.id !== id);
     saveConfig({ ...config, testimonials });
@@ -1041,7 +704,7 @@ export const AppProvider = ({ children }) => {
     };
 
     if (supabase) {
-      await supabase.from('media').insert([mediaItem]);
+      await mustSave(supabase.from('media').insert([mediaItem]));
     }
 
     const media = [...(config?.media || []), mediaItem];
@@ -1051,7 +714,7 @@ export const AppProvider = ({ children }) => {
 
   const renameMediaItem = async (id, newName) => {
     if (supabase) {
-      await supabase.from('media').update({ file_name: newName }).eq('id', id);
+      await mustSave(supabase.from('media').update({ file_name: newName }).eq('id', id).select('id'), true);
     }
     const media = (config?.media || []).map(m => m.id === id ? { ...m, file_name: newName } : m);
     saveConfig({ ...config, media });
@@ -1059,7 +722,7 @@ export const AppProvider = ({ children }) => {
 
   const deleteMediaItem = async (id) => {
     if (supabase) {
-      await supabase.from('media').delete().eq('id', id);
+      await mustSave(supabase.from('media').delete().eq('id', id).select('id'), true);
     }
     const media = (config?.media || []).filter(m => m.id !== id);
     saveConfig({ ...config, media });
@@ -1071,7 +734,7 @@ export const AppProvider = ({ children }) => {
     const propertyWithId = { ...property, id, sort_order: (config?.realEstate || []).length };
     if (supabase) {
       const dbProperty = mapPropertyToDb(propertyWithId);
-      await supabase.from('real_estate').insert([dbProperty]);
+      await mustSave(supabase.from('real_estate').insert([dbProperty]));
     }
     const realEstate = [...(config?.realEstate || []), propertyWithId];
     saveConfig({ ...config, realEstate });
@@ -1080,7 +743,7 @@ export const AppProvider = ({ children }) => {
   const updateRealEstate = async (updatedProp) => {
     if (supabase) {
       const dbProperty = mapPropertyToDb(updatedProp);
-      await supabase.from('real_estate').update(dbProperty).eq('id', updatedProp.id);
+      await mustSave(supabase.from('real_estate').update(dbProperty).eq('id', updatedProp.id).select('id'), true);
     }
     const realEstate = (config?.realEstate || []).map(r => r.id === updatedProp.id ? updatedProp : r);
     saveConfig({ ...config, realEstate });
@@ -1088,7 +751,7 @@ export const AppProvider = ({ children }) => {
 
   const deleteRealEstate = async (id) => {
     if (supabase) {
-      await supabase.from('real_estate').delete().eq('id', id);
+      await mustSave(supabase.from('real_estate').delete().eq('id', id).select('id'), true);
     }
     const realEstate = (config?.realEstate || []).filter(r => r.id !== id);
     saveConfig({ ...config, realEstate });
@@ -1099,7 +762,7 @@ export const AppProvider = ({ children }) => {
     const newImg = { ...image, id: 'g_' + Date.now() };
     const gallery = [...(config.gallery || []), newImg];
     if (supabase) {
-      await supabase.from('settings').upsert({ key: 'gallery_settings', value: gallery, updated_at: new Date().toISOString() });
+      await mustSave(supabase.from('settings').upsert({ key: 'gallery_settings', value: gallery, updated_at: new Date().toISOString() }));
     }
     saveConfig({ ...config, gallery });
   };
@@ -1107,7 +770,7 @@ export const AppProvider = ({ children }) => {
   const deleteGalleryImage = async (id) => {
     const gallery = (config.gallery || []).filter(g => g.id !== id);
     if (supabase) {
-      await supabase.from('settings').upsert({ key: 'gallery_settings', value: gallery, updated_at: new Date().toISOString() });
+      await mustSave(supabase.from('settings').upsert({ key: 'gallery_settings', value: gallery, updated_at: new Date().toISOString() }));
     }
     saveConfig({ ...config, gallery });
   };
@@ -1115,16 +778,15 @@ export const AppProvider = ({ children }) => {
   // Commercial insurance and loan services (saved together as one settings row)
   const saveServices = async (services) => {
     if (supabase) {
-      const { error } = await supabase.from('settings').upsert({ key: 'service_lines', value: services, updated_at: new Date().toISOString() });
-      if (error) throw new Error(error.message);
+      await mustSave(supabase.from('settings').upsert({ key: 'service_lines', value: services, updated_at: new Date().toISOString() }));
     }
     saveConfig({ ...config, services });
   };
 
   // Saves one banner's links and mobile image, leaving every other banner's as stored
   const saveBannerExtras = async (banner) => {
-    const { data, error: readError } = await supabase.from('settings').select('value').eq('key', 'banner_extras').maybeSingle();
-    if (readError) throw new Error(readError.message);
+    const { data, error } = await supabase.from('settings').select('value').eq('key', 'banner_extras').maybeSingle();
+    if (error) throw new Error(error.message);
     const value = {
       ...data?.value,
       [banner.id]: {
@@ -1133,8 +795,7 @@ export const AppProvider = ({ children }) => {
         mobileImage: banner.mobileImage || ''
       }
     };
-    const { error } = await supabase.from('settings').upsert({ key: 'banner_extras', value, updated_at: new Date().toISOString() });
-    if (error) throw new Error(error.message);
+    await mustSave(supabase.from('settings').upsert({ key: 'banner_extras', value, updated_at: new Date().toISOString() }));
   };
 
   // CRUD for Hero Banners
@@ -1143,8 +804,7 @@ export const AppProvider = ({ children }) => {
     const bannerWithId = { ...banner, id, sort_order: (config?.banners || []).length };
     if (supabase) {
       const dbBanner = mapBannerToDb(bannerWithId);
-      const { error } = await supabase.from('banners').insert([dbBanner]);
-      if (error) throw new Error(error.message);
+      await mustSave(supabase.from('banners').insert([dbBanner]));
       await saveBannerExtras(bannerWithId);
     }
     const banners = [...(config?.banners || []), bannerWithId];
@@ -1156,8 +816,7 @@ export const AppProvider = ({ children }) => {
     const updatedBanner = { ...(config?.banners || []).find(b => b.id === changes.id), ...changes };
     if (supabase) {
       const dbBanner = mapBannerToDb(updatedBanner);
-      const { error } = await supabase.from('banners').update(dbBanner).eq('id', updatedBanner.id);
-      if (error) throw new Error(error.message);
+      await mustSave(supabase.from('banners').update(dbBanner).eq('id', updatedBanner.id).select('id'), true);
       await saveBannerExtras(updatedBanner);
     }
     const banners = (config?.banners || []).map(b => b.id === updatedBanner.id ? updatedBanner : b);
@@ -1166,7 +825,7 @@ export const AppProvider = ({ children }) => {
 
   const deleteBanner = async (id) => {
     if (supabase) {
-      await supabase.from('banners').delete().eq('id', id);
+      await mustSave(supabase.from('banners').delete().eq('id', id).select('id'), true);
     }
     const banners = (config?.banners || []).filter(b => b.id !== id);
     saveConfig({ ...config, banners });
@@ -1174,7 +833,7 @@ export const AppProvider = ({ children }) => {
 
   const updateSliderSettings = async (sliderSettings) => {
     if (supabase) {
-      await supabase.from('settings').upsert({ key: 'slider_settings', value: sliderSettings, updated_at: new Date().toISOString() });
+      await mustSave(supabase.from('settings').upsert({ key: 'slider_settings', value: sliderSettings, updated_at: new Date().toISOString() }));
     }
     saveConfig({ ...config, sliderSettings });
   };
@@ -1185,7 +844,7 @@ export const AppProvider = ({ children }) => {
     const partnerWithId = { ...partner, id, sort_order: (config?.partners || []).length };
     if (supabase) {
       const dbPartner = mapPartnerToDb(partnerWithId);
-      await supabase.from('partners').insert([dbPartner]);
+      await mustSave(supabase.from('partners').insert([dbPartner]));
     }
     const partners = [...(config?.partners || []), partnerWithId];
     saveConfig({ ...config, partners });
@@ -1194,7 +853,7 @@ export const AppProvider = ({ children }) => {
   const updatePartner = async (updatedPartner) => {
     if (supabase) {
       const dbPartner = mapPartnerToDb(updatedPartner);
-      await supabase.from('partners').update(dbPartner).eq('id', updatedPartner.id);
+      await mustSave(supabase.from('partners').update(dbPartner).eq('id', updatedPartner.id).select('id'), true);
     }
     const partners = (config?.partners || []).map(p => p.id === updatedPartner.id ? updatedPartner : p);
     saveConfig({ ...config, partners });
@@ -1202,47 +861,47 @@ export const AppProvider = ({ children }) => {
 
   const deletePartner = async (id) => {
     if (supabase) {
-      await supabase.from('partners').delete().eq('id', id);
+      await mustSave(supabase.from('partners').delete().eq('id', id).select('id'), true);
     }
     const partners = (config?.partners || []).filter(p => p.id !== id);
     saveConfig({ ...config, partners });
   };
 
   const reorderPartners = async (updatedPartners) => {
-    saveConfig({ ...config, partners: updatedPartners });
     if (supabase) {
       await Promise.all(updatedPartners.map((p, idx) =>
-        supabase.from('partners').update({ sort_order: idx }).eq('id', p.id)
+        mustSave(supabase.from('partners').update({ sort_order: idx }).eq('id', p.id).select('id'), true)
       ));
     }
+    saveConfig({ ...config, partners: updatedPartners });
   };
 
   const reorderBanners = async (reordered) => {
     const updatedBanners = reordered.map((b, idx) => ({ ...b, sort_order: idx }));
-    saveConfig({ ...config, banners: updatedBanners });
     if (supabase) {
       await Promise.all(updatedBanners.map((b, idx) =>
-        supabase.from('banners').update({ sort_order: idx }).eq('id', b.id)
+        mustSave(supabase.from('banners').update({ sort_order: idx }).eq('id', b.id).select('id'), true)
       ));
     }
+    saveConfig({ ...config, banners: updatedBanners });
   };
 
   const reorderProperties = async (updatedProperties) => {
-    saveConfig({ ...config, realEstate: updatedProperties });
     if (supabase) {
       await Promise.all(updatedProperties.map((p, idx) =>
-        supabase.from('real_estate').update({ sort_order: idx }).eq('id', p.id)
+        mustSave(supabase.from('real_estate').update({ sort_order: idx }).eq('id', p.id).select('id'), true)
       ));
     }
+    saveConfig({ ...config, realEstate: updatedProperties });
   };
 
   const reorderPlans = async (updatedPlans) => {
-    saveConfig({ ...config, plans: updatedPlans });
     if (supabase) {
       await Promise.all(updatedPlans.map((p, idx) =>
-        supabase.from('plans').update({ sort_order: idx }).eq('id', p.id)
+        mustSave(supabase.from('plans').update({ sort_order: idx }).eq('id', p.id).select('id'), true)
       ));
     }
+    saveConfig({ ...config, plans: updatedPlans });
   };
 
   const seedDatabase = async () => {
@@ -1250,7 +909,12 @@ export const AppProvider = ({ children }) => {
       throw new Error("Supabase is not configured. Please set up your .env.local file first.");
     }
 
-    console.log("Forcing manual seed of default database configurations...");
+    // Defaults are only for a brand new database. Never overwrite real content.
+    for (const table of ['plans', 'real_estate', 'testimonials', 'settings']) {
+      const { data, error } = await supabase.from(table).select('*').limit(1);
+      if (error) throw new Error(error.message);
+      if (data.length > 0) throw new Error('The database already has content, so nothing was changed.');
+    }
 
     // Seed settings
     const { error: settingsErr } = await supabase.from('settings').upsert([
@@ -1453,51 +1117,6 @@ export const AppProvider = ({ children }) => {
     const { error: propertiesInsertErr } = await supabase.from('real_estate').upsert(propertiesToInsert);
     if (propertiesInsertErr) throw new Error("Real estate seeding failed: " + propertiesInsertErr.message);
 
-    // Seed default quotes
-    const defaultQuotes = [
-      {
-        id: 'lead_1',
-        timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
-        name: "Rahul Sharma",
-        phone: "9876543210",
-        email: "rahul@gmail.com",
-        provider: "LIC",
-        category: "Life Insurance",
-        message: "Looking for a child education policy for my 5-year-old daughter. Need low premium and long term.",
-        status: "New"
-      },
-      {
-        id: 'lead_2',
-        timestamp: new Date(Date.now() - 3600000 * 48).toISOString(),
-        name: "Priya Nair",
-        phone: "8765432109",
-        email: "priya@yahoo.com",
-        provider: "Care Health",
-        category: "Health Insurance",
-        message: "Need a comprehensive health cover for my senior citizen parents. Do you offer cashless plans?",
-        status: "Contacted"
-      }
-    ];
-    const { error: quotesErr } = await supabase.from('quotes').upsert(defaultQuotes);
-    if (quotesErr) throw new Error("Quotes seeding failed: " + quotesErr.message);
-
-    // Seed default contacts
-    const defaultContacts = [
-      {
-        id: 'contact_1',
-        timestamp: new Date(Date.now() - 3600000 * 12).toISOString(),
-        name: "Rajesh Kumar",
-        phone: "7654321098",
-        email: "rajesh@outlook.com",
-        plan: "life",
-        property_interest: "residential",
-        message: "I want to schedule an appointment this Saturday to discuss commercial real estate investment properties.",
-        status: "New"
-      }
-    ];
-    const { error: contactsErr } = await supabase.from('contacts').upsert(defaultContacts);
-    if (contactsErr) throw new Error("Contacts seeding failed: " + contactsErr.message);
-
     // Trigger local state updates to refresh UI immediately
     const updatedConfig = {
       ...agentConfig,
@@ -1541,87 +1160,53 @@ export const AppProvider = ({ children }) => {
       media: mediaToInsert
     };
     saveConfig(updatedConfig);
-    setQuotes(defaultQuotes);
-    setContacts(defaultContacts.map(c => ({ ...c, propertyInterest: c.property_interest })));
   };
 
 
-  // Quote Submissions Operations
-  const submitQuote = async (newLead) => {
-    await insertEnquiry('quotes', newLead);
-    const updated = [newLead, ...quotes];
-    setQuotes(updated);
-    saveBrowserCopy('rrfs_quotes', updated);
-  };
-
-  const updateQuoteStatus = async (id, newStatus) => {
-    if (supabase) {
-      const { error } = await supabase.from('quotes').update({ status: newStatus }).eq('id', id);
-      if (error) {
-        console.error("Supabase updateQuoteStatus error:", error);
-        throw new Error("Failed to update quote status: " + error.message);
-      }
+  // Customer enquiries. The database only returns these to signed-in admins.
+  const loadEnquiries = useCallback(async () => {
+    setEnquiriesError('');
+    const [quotesRes, contactsRes] = await Promise.all([
+      supabase.from('quotes').select('*').order('timestamp', { ascending: false }),
+      supabase.from('contacts').select('*').order('timestamp', { ascending: false })
+    ]);
+    const error = quotesRes.error || contactsRes.error;
+    if (error) {
+      setEnquiriesError(error.message);
+      return;
     }
-    const updated = quotes.map(q => q.id === id ? { ...q, status: newStatus } : q);
-    setQuotes(updated);
-    localStorage.setItem('rrfs_quotes', JSON.stringify(updated));
+    setQuotes(quotesRes.data);
+    setContacts(contactsRes.data.map(c => ({ ...c, propertyInterest: c.property_interest })));
+  }, []);
+
+  const clearEnquiries = useCallback(() => {
+    setQuotes([]);
+    setContacts([]);
+  }, []);
+
+  const submitQuote = (newLead) => insertEnquiry('quotes', newLead);
+
+  const updateQuoteStatus = async (id, status) => {
+    await mustSave(supabase.from('quotes').update({ status }).eq('id', id).select('id'), true);
+    setQuotes(prev => prev.map(q => q.id === id ? { ...q, status } : q));
   };
 
   const deleteQuote = async (id) => {
-    if (supabase) {
-      const { error } = await supabase.from('quotes').delete().eq('id', id);
-      if (error) {
-        console.error("Supabase deleteQuote error:", error);
-        throw new Error("Failed to delete quote: " + error.message);
-      }
-    }
-    const updated = quotes.filter(q => q.id !== id);
-    setQuotes(updated);
-    localStorage.setItem('rrfs_quotes', JSON.stringify(updated));
+    await mustSave(supabase.from('quotes').delete().eq('id', id).select('id'), true);
+    setQuotes(prev => prev.filter(q => q.id !== id));
   };
 
-  // Contact Submissions Operations
-  const submitContact = async (newContact) => {
-    await insertEnquiry('contacts', {
-      id: newContact.id,
-      timestamp: newContact.timestamp,
-      name: newContact.name,
-      phone: newContact.phone,
-      email: newContact.email,
-      plan: newContact.plan,
-      property_interest: newContact.propertyInterest || newContact.property_interest || '',
-      message: newContact.message,
-      status: newContact.status
-    });
-    const updated = [newContact, ...contacts];
-    setContacts(updated);
-    saveBrowserCopy('rrfs_contact_submissions', updated);
-  };
+  const submitContact = ({ propertyInterest, ...contact }) =>
+    insertEnquiry('contacts', { ...contact, property_interest: propertyInterest || '' });
 
-  const updateContactStatus = async (id, newStatus) => {
-    if (supabase) {
-      const { error } = await supabase.from('contacts').update({ status: newStatus }).eq('id', id);
-      if (error) {
-        console.error("Supabase updateContactStatus error:", error);
-        throw new Error("Failed to update contact status: " + error.message);
-      }
-    }
-    const updated = contacts.map(c => c.id === id ? { ...c, status: newStatus } : c);
-    setContacts(updated);
-    localStorage.setItem('rrfs_contact_submissions', JSON.stringify(updated));
+  const updateContactStatus = async (id, status) => {
+    await mustSave(supabase.from('contacts').update({ status }).eq('id', id).select('id'), true);
+    setContacts(prev => prev.map(c => c.id === id ? { ...c, status } : c));
   };
 
   const deleteContact = async (id) => {
-    if (supabase) {
-      const { error } = await supabase.from('contacts').delete().eq('id', id);
-      if (error) {
-        console.error("Supabase deleteContact error:", error);
-        throw new Error("Failed to delete contact: " + error.message);
-      }
-    }
-    const updated = contacts.filter(c => c.id !== id);
-    setContacts(updated);
-    localStorage.setItem('rrfs_contact_submissions', JSON.stringify(updated));
+    await mustSave(supabase.from('contacts').delete().eq('id', id).select('id'), true);
+    setContacts(prev => prev.filter(c => c.id !== id));
   };
 
   return (
@@ -1630,6 +1215,9 @@ export const AppProvider = ({ children }) => {
       quotes,
       contacts,
       loading,
+      enquiriesError,
+      loadEnquiries,
+      clearEnquiries,
       updateHero,
       updateAbout,
       updateContact,

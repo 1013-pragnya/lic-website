@@ -1,6 +1,7 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
+import { attempt } from './attempt';
 import { FiSave, FiShare2 } from 'react-icons/fi';
 
 export default function SocialLinks() {
@@ -16,12 +17,9 @@ export default function SocialLinks() {
     }
   });
 
-  const onSubmit = (data) => {
-    try {
-      updateSocials(data);
+  const onSubmit = async (data) => {
+    if (await attempt(() => updateSocials(data))) {
       alert('Social links updated successfully!');
-    } catch (e) {
-      alert('Error updating Social links: ' + e.message);
     }
   };
 

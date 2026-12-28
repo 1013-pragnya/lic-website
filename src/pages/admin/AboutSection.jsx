@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
+import { attempt } from './attempt';
 import { FiSave, FiUser, FiPlus, FiTrash2 } from 'react-icons/fi';
 
 export default function AboutSection() {
@@ -40,15 +41,9 @@ export default function AboutSection() {
     setAchievementsList(achievementsList.filter((_, idx) => idx !== index));
   };
 
-  const onSubmit = (data) => {
-    try {
-      updateAbout({
-        ...data,
-        achievements: achievementsList
-      });
+  const onSubmit = async (data) => {
+    if (await attempt(() => updateAbout({ ...data, achievements: achievementsList }))) {
       alert('About Section updated successfully!');
-    } catch (e) {
-      alert('Error updating About Section: ' + e.message);
     }
   };
 

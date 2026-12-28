@@ -5,11 +5,11 @@ import { useConfig } from '../config/AppContext';
 import Button from '../components/Button';
 import './Plans.css';
 import '../components/CardSlider.css';
-import licLogo from '../assets/lic-logo.png';
-import tataLogo from '../assets/tata-logo.png';
-import hdfcLogo from '../assets/hdfc-logo.png';
-import careLogo from '../assets/care-logo.png';
-import starLogo from '../assets/star-logo.png';
+import licLogo from '../assets/lic-logo.webp';
+import tataLogo from '../assets/tata-logo.webp';
+import hdfcLogo from '../assets/hdfc-logo.webp';
+import careLogo from '../assets/care-logo.webp';
+import starLogo from '../assets/star-logo.webp';
 
 const iconMap = {
   Shield: Shield,

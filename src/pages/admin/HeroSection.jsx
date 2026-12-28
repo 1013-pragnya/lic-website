@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
+import { attempt } from './attempt';
 import { 
   FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiLayers, 
   FiArrowUp, FiArrowDown, FiEye, FiEyeOff, FiSliders, FiMonitor, FiSmartphone 
@@ -95,16 +96,13 @@ export default function HeroSection() {
       return;
     }
     if (window.confirm('Are you sure you want to delete this hero banner?')) {
-      deleteBanner(id);
+      attempt(() => deleteBanner(id));
     }
   };
 
-  const handleToggleHide = async (banner) => {
-    try {
-      await updateBanner({ ...banner, hidden: !banner.hidden });
-    } catch (err) {
-      alert(`The change could not be saved: ${err.message}`);
-    }
+  const handleToggleHide = (banner) => {
+    const updated = { ...banner, hidden: !banner.hidden };
+    attempt(() => updateBanner(updated));
   };
 
   const handleMove = (index, direction) => {
@@ -115,7 +113,7 @@ export default function HeroSection() {
       const temp = updated[index];
       updated[index] = updated[swapWith];
       updated[swapWith] = temp;
-      reorderBanners(updated);
+      attempt(() => reorderBanners(updated));
     }
   };
 
@@ -143,32 +141,26 @@ export default function HeroSection() {
   };
 
   const onSubmit = async (data) => {
-    try {
-      if (view === 'create') {
-        await addBanner(data);
-        alert('Hero banner added successfully!');
-      } else {
-        await updateBanner({
-          ...data,
-          id: activeBannerId
-        });
-        alert('Hero banner updated successfully!');
-      }
-      setView('list');
-    } catch (err) {
-      alert(`The banner could not be saved: ${err.message}`);
+    if (view === 'create') {
+      if (!(await attempt(() => addBanner(data)))) return;
+      alert('Hero banner added successfully!');
+    } else {
+      if (!(await attempt(() => updateBanner({ ...data, id: activeBannerId })))) return;
+      alert('Hero banner updated successfully!');
     }
+    setView('list');
   };
 
-  const onSubmitSettings = (data) => {
+  const onSubmitSettings = async (data) => {
     // Convert text parameters to numbers
     const formatted = {
       ...data,
       duration: Number(data.duration),
       transitionSpeed: Number(data.transitionSpeed)
     };
-    updateSliderSettings(formatted);
-    alert('Carousel settings updated successfully!');
+    if (await attempt(() => updateSliderSettings(formatted))) {
+      alert('Carousel settings updated successfully!');
+    }
   };
 
   return (

@@ -391,3 +391,10 @@
     font-size: 0.8rem;
   }
 }
+
+/* Holds the space for the 3D scene until it loads */
+.calculator-scene-slot {
+  flex: 1.1;
+  min-width: 0;
+  min-height: 200px;
+}

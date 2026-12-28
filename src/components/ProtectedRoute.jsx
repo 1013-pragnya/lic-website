@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { mockAuthService } from '../config/api';
+import { getAdmin } from '../config/auth';
+import { useConfig } from '../config/AppContext';
+import { supabase } from '../lib/supabaseClient';
 
 export default function ProtectedRoute({ children }) {
   const [isVerifying, setIsVerifying] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const location = useLocation();
+  const { loadEnquiries, clearEnquiries } = useConfig();
 
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const result = await mockAuthService.verifyToken();
-        setIsAuthenticated(result.isValid);
-      } catch (err) {
+        setIsAuthenticated(Boolean(await getAdmin()));
+      } catch {
         setIsAuthenticated(false);
       } finally {
         setIsVerifying(false);
@@ -20,6 +22,20 @@ export default function ProtectedRoute({ children }) {
     };
     checkAuth();
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    loadEnquiries();
+    return clearEnquiries;
+  }, [isAuthenticated, loadEnquiries, clearEnquiries]);
+
+  // Leave the admin panel at once if the login ends, including in another tab
+  useEffect(() => {
+    const { data } = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') setIsAuthenticated(false);
+    }) || {};
+    return () => data?.subscription.unsubscribe();
+  }, []);
 
   if (isVerifying) {
     // Premium theme-aligned glass spinner

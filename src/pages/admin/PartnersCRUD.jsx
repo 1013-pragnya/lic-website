@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
+import { attempt } from './attempt';
 import { 
   FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiActivity, 
   FiEye, FiEyeOff, FiArrowUp, FiArrowDown, FiSearch, FiCheck, FiAlertCircle 
@@ -67,15 +68,12 @@ export default function PartnersCRUD() {
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this insurance partner listing? This will immediately remove it from the homepage.')) {
-      deletePartner(id);
+      attempt(() => deletePartner(id));
     }
   };
 
   const handleToggleHide = (partner) => {
-    updatePartner({
-      ...partner,
-      hidden: !partner.hidden
-    });
+    attempt(() => updatePartner({ ...partner, hidden: !partner.hidden }));
   };
 
   const handleMove = (index, direction) => {
@@ -85,7 +83,7 @@ export default function PartnersCRUD() {
       const temp = updated[index];
       updated[index] = updated[swapWith];
       updated[swapWith] = temp;
-      reorderPartners(updated);
+      attempt(() => reorderPartners(updated));
     }
   };
 
@@ -108,15 +106,12 @@ export default function PartnersCRUD() {
     reader.readAsDataURL(file);
   };
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     if (view === 'create') {
-      addPartner(data);
+      if (!(await attempt(() => addPartner(data)))) return;
       alert('Insurance partner added successfully!');
     } else {
-      updatePartner({
-        ...data,
-        id: activePartnerId
-      });
+      if (!(await attempt(() => updatePartner({ ...data, id: activePartnerId })))) return;
       alert('Insurance partner updated successfully!');
     }
     setView('list');

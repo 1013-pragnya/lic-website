@@ -1,6 +1,6 @@
 import React from 'react';
 import { useConfig } from '../config/AppContext';
-import * as LucideIcons from 'lucide-react';
+import { benefitIcons } from '../components/benefitIcons';
 import './Benefits.css';
 
 export default function Benefits() {
@@ -17,7 +17,7 @@ export default function Benefits() {
         
         <div className="benefits-grid">
           {benefits.map((benefit) => {
-            const IconComponent = LucideIcons[benefit.icon] || LucideIcons.Shield;
+            const IconComponent = benefitIcons[benefit.icon] || benefitIcons.Shield;
             return (
               <div key={benefit.id} className="benefit-card glass-panel fade-in">
                 <div className="benefit-icon-wrapper">

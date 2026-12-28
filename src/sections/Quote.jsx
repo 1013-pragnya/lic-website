@@ -70,12 +70,12 @@ export default function Quote({ preFill, clearPreFill }) {
     const newLead = {
       id: enquiryId.current,
       timestamp: new Date().toISOString(),
-      name: formData.name,
-      phone: formData.phone,
-      email: formData.email,
+      name: formData.name.trim(),
+      phone: formData.phone.trim(),
+      email: formData.email.trim(),
       provider: selectedService ? SERVICE_LINES[selectedService.line].label : formData.provider,
       category: selectedService ? selectedService.title : formData.category,
-      message: formData.message,
+      message: formData.message.trim(),
       status: 'New'
     };
 
@@ -160,7 +160,11 @@ export default function Quote({ preFill, clearPreFill }) {
               <form onSubmit={handleSubmit} className="quote-form">
                 <div className="form-lead-pitch">
                   <Sparkles size={20} className="text-gold" />
-                  <p>Get custom benefit plans and instant pricing. Fill out the request form below to lock in the lowest rates.</p>
+                  <p>
+                    {selectedService
+                      ? `Tell us what you need and we'll contact you about ${selectedService.title}.`
+                      : 'Get custom benefit plans and instant pricing. Fill out the request form below to lock in the lowest rates.'}
+                  </p>
                 </div>
 
                 <div className="quote-form-grid">
@@ -172,6 +176,9 @@ export default function Quote({ preFill, clearPreFill }) {
                         type="text"
                         id="quote-name"
                         name="name"
+                        pattern=".*\S.*"
+                        title="Please enter your name"
+                        maxLength={200}
                         value={formData.name}
                         onChange={handleChange}
                         placeholder="e.g. Shamsuddin Ratnani"
@@ -201,6 +208,7 @@ export default function Quote({ preFill, clearPreFill }) {
                         type="email"
                         id="quote-email"
                         name="email"
+                        maxLength={320}
                         value={formData.email}
                         onChange={handleChange}
                         placeholder="yourname@gmail.com"
@@ -261,6 +269,7 @@ export default function Quote({ preFill, clearPreFill }) {
                       <textarea
                         id="quote-message"
                         name="message"
+                        maxLength={5000}
                         value={formData.message}
                         onChange={handleChange}
                         placeholder={

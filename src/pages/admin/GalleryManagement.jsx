@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
+import { attempt } from './attempt';
 import { FiPlus, FiTrash2, FiImage, FiUpload } from 'react-icons/fi';
 
 export default function GalleryManagement() {
@@ -17,15 +18,15 @@ export default function GalleryManagement() {
 
     setUploadLoading(true);
     const reader = new FileReader();
-    reader.onloadend = () => {
+    reader.onload = async () => {
       // Store standard details
       const imgObject = {
         url: reader.result,
         caption: file.name.split('.')[0] || 'Uploaded Office Image'
       };
-      addGalleryImage(imgObject);
+      const saved = await attempt(() => addGalleryImage(imgObject));
       setUploadLoading(false);
-      alert('Local image uploaded and added to offline gallery successfully!');
+      if (saved) alert('Image uploaded and added to the gallery successfully!');
     };
     reader.onerror = () => {
       setUploadLoading(false);
@@ -34,19 +35,16 @@ export default function GalleryManagement() {
     reader.readAsDataURL(file);
   };
 
-  const onSubmit = (data) => {
-    try {
-      addGalleryImage(data);
+  const onSubmit = async (data) => {
+    if (await attempt(() => addGalleryImage(data))) {
       reset({ url: '', caption: '' });
       alert('Image URL added to gallery successfully!');
-    } catch (e) {
-      alert('Error adding gallery image: ' + e.message);
     }
   };
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to remove this photo from the gallery?')) {
-      deleteGalleryImage(id);
+      attempt(() => deleteGalleryImage(id));
     }
   };
 

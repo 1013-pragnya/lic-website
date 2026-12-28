@@ -14,7 +14,7 @@ export default function Dashboard() {
   const [isSeeding, setIsSeeding] = React.useState(false);
 
   const handleSeedDatabase = async () => {
-    if (window.confirm("Are you sure you want to seed the database with the default plans, properties, testimonials, and settings? This will overwrite existing keys safely and prevent duplicate records.")) {
+    if (window.confirm("Add the default plans, properties, testimonials and settings? This only works on an empty database. Existing content is never overwritten.")) {
       setIsSeeding(true);
       try {
         await seedDatabase();

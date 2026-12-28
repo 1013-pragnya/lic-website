@@ -82,7 +82,7 @@ export default function Navbar() {
       <div className="nav-container">
         <div className="logo" onClick={() => handleLinkClick('home')}>
           <div className="logo-image-container">
-            <img src={agentConfig?.settings?.logoUrl || "/logo.png"} alt="Logo" className="logo-img-element" />
+            <img src={agentConfig?.settings?.logoUrl || "/logo.webp"} alt="Logo" className="logo-img-element" />
           </div>
           <div className="logo-text">
             <span className="logo-title text-gradient-gold">{agentConfig?.settings?.logoText || "RRFS ADVISOR"}</span>

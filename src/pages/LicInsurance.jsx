@@ -7,11 +7,11 @@ import './RealEstateAll.css';
 import './PremiumPartnerPage.css';
 import '../sections/Plans.css';
 
-import licLogo from '../assets/lic-logo.png';
-import tataLogo from '../assets/tata-logo.png';
-import hdfcLogo from '../assets/hdfc-logo.png';
-import careLogo from '../assets/care-logo.png';
-import starLogo from '../assets/star-logo.png';
+import licLogo from '../assets/lic-logo.webp';
+import tataLogo from '../assets/tata-logo.webp';
+import hdfcLogo from '../assets/hdfc-logo.webp';
+import careLogo from '../assets/care-logo.webp';
+import starLogo from '../assets/star-logo.webp';
 
 function CardBanner({ src, alt, provider }) {
   const [loaded, setLoaded] = useState(false);
@@ -85,14 +85,9 @@ export default function LicInsurance() {
   const navigate = useNavigate();
   const [selectedPlan, setSelectedPlan] = useState(null);
 
-  // Scroll to top on mount and set SEO meta tags
+  // Scroll to top on mount
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = "LIC Life Insurance Plans | Shamsuddin Ratnani";
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-      metaDesc.setAttribute('content', "Secure your family's future with trusted life insurance plans backed by LIC. Choose reliable protection, long-term savings, and financial security with sovereign guarantee.");
-    }
   }, []);
 
   const plans = (agentConfig?.plans || []).filter(

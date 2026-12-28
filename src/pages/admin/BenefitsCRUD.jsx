@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
+import { attempt } from './attempt';
 import { FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiEye, FiEyeOff } from 'react-icons/fi';
-import * as LucideIcons from 'lucide-react';
+import { benefitIcons } from '../../components/benefitIcons';
 
 export default function BenefitsCRUD() {
   const { agentConfig, addBenefit, updateBenefit, deleteBenefit } = useConfig();
@@ -36,31 +37,25 @@ export default function BenefitsCRUD() {
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this benefit?')) {
-      deleteBenefit(id);
+      attempt(() => deleteBenefit(id));
     }
   };
 
   const handleToggleHide = (benefit) => {
-    updateBenefit({
-      ...benefit,
-      hidden: !benefit.hidden
-    });
+    attempt(() => updateBenefit({ ...benefit, hidden: !benefit.hidden }));
   };
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     const payload = {
       ...data,
       hidden: data.hidden || false
     };
 
     if (view === 'create') {
-      addBenefit(payload);
+      if (!(await attempt(() => addBenefit(payload)))) return;
       alert('Benefit created successfully!');
     } else {
-      updateBenefit({
-        ...payload,
-        id: activeBenefitId
-      });
+      if (!(await attempt(() => updateBenefit({ ...payload, id: activeBenefitId })))) return;
       alert('Benefit updated successfully!');
     }
     setView('list');
@@ -101,7 +96,7 @@ export default function BenefitsCRUD() {
             </thead>
             <tbody>
               {benefits.map((benefit) => {
-                const IconComponent = LucideIcons[benefit.icon] || LucideIcons.Shield;
+                const IconComponent = benefitIcons[benefit.icon] || benefitIcons.Shield;
                 return (
                   <tr key={benefit.id}>
                     <td>

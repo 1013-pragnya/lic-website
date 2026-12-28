@@ -27,7 +27,7 @@ export default function Hero() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [hoverPrev, setHoverPrev] = useState(false);
   const [hoverNext, setHoverNext] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth <= 768);
 
   // Monitor screen resizing for mobile-dedicated banner hot swapping
   useEffect(() => {
@@ -102,7 +102,7 @@ export default function Hero() {
   // Select dynamic banner background (Mobile vs Desktop)
   const currentBgImage = (isMobile && currentBanner.mobileImage) 
     ? currentBanner.mobileImage 
-    : (currentBanner.backgroundImage || '/hero-bg.png');
+    : (currentBanner.backgroundImage || '/hero-bg.webp');
 
   // Dynamic animation transition speed and type
   const speed = sliderSettings.transitionSpeed || 0.8;
@@ -126,7 +126,7 @@ export default function Hero() {
     >
       {/* Background Images Cross-Fade */}
       <div className="hero-bg-slider" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1 }}>
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={currentIndex}
             initial={{ opacity: 0 }}
@@ -152,7 +152,7 @@ export default function Hero() {
 
       <div className="container hero-container" style={{ position: 'relative', zIndex: 5, minHeight: '520px', display: 'flex', alignItems: 'center' }}>
         
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={currentIndex}
             variants={slideVariants}
@@ -169,7 +169,7 @@ export default function Hero() {
               </div>
             )}
             
-            <h1 className="hero-title">
+            <h2 className="hero-title">
               {currentBanner.title.includes('INSURANCE & REAL ESTATE') ? (
                 <>
                   {currentBanner.title.split('INSURANCE & REAL ESTATE')[0]}
@@ -185,7 +185,7 @@ export default function Hero() {
               ) : (
                 currentBanner.title
               )}
-            </h1>
+            </h2>
             
             <p className="hero-description">
               {currentBanner.description}

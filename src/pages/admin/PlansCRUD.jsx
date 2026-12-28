@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useConfig } from '../../config/AppContext';
+import { attempt } from './attempt';
 import { FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiCheck, FiEye, FiEyeOff } from 'react-icons/fi';
 import { validateImageFile, cropAndResizeImage } from '../../utils/imageProcessor';
 
@@ -16,10 +17,7 @@ export default function PlansCRUD() {
   const [newBenefit, setNewBenefit] = useState('');
 
   const handleToggleHide = (plan) => {
-    updatePlan({
-      ...plan,
-      hidden: !plan.hidden
-    });
+    attempt(() => updatePlan({ ...plan, hidden: !plan.hidden }));
   };
 
   const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm();
@@ -89,7 +87,7 @@ export default function PlansCRUD() {
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this insurance plan?')) {
-      deletePlan(id);
+      attempt(() => deletePlan(id));
     }
   };
 
@@ -164,7 +162,7 @@ export default function PlansCRUD() {
       });
   };
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     const planObject = {
       ...data,
       image: processedImage,
@@ -172,13 +170,10 @@ export default function PlansCRUD() {
     };
 
     if (view === 'create') {
-      addPlan(planObject);
+      if (!(await attempt(() => addPlan(planObject)))) return;
       alert('Insurance plan created successfully!');
     } else {
-      updatePlan({
-        ...planObject,
-        id: activePlanId
-      });
+      if (!(await attempt(() => updatePlan({ ...planObject, id: activePlanId })))) return;
       alert('Insurance plan updated successfully!');
     }
     setView('list');
