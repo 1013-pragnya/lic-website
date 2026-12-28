@@ -99,9 +99,12 @@ export default function HeroSection() {
     }
   };
 
-  const handleToggleHide = (banner) => {
-    const updated = { ...banner, hidden: !banner.hidden };
-    updateBanner(updated);
+  const handleToggleHide = async (banner) => {
+    try {
+      await updateBanner({ ...banner, hidden: !banner.hidden });
+    } catch (err) {
+      alert(`The change could not be saved: ${err.message}`);
+    }
   };
 
   const handleMove = (index, direction) => {
@@ -139,18 +142,22 @@ export default function HeroSection() {
     reader.readAsDataURL(file);
   };
 
-  const onSubmit = (data) => {
-    if (view === 'create') {
-      addBanner(data);
-      alert('Hero banner added successfully!');
-    } else {
-      updateBanner({
-        ...data,
-        id: activeBannerId
-      });
-      alert('Hero banner updated successfully!');
+  const onSubmit = async (data) => {
+    try {
+      if (view === 'create') {
+        await addBanner(data);
+        alert('Hero banner added successfully!');
+      } else {
+        await updateBanner({
+          ...data,
+          id: activeBannerId
+        });
+        alert('Hero banner updated successfully!');
+      }
+      setView('list');
+    } catch (err) {
+      alert(`The banner could not be saved: ${err.message}`);
     }
-    setView('list');
   };
 
   const onSubmitSettings = (data) => {

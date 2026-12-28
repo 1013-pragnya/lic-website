@@ -163,7 +163,20 @@ const mapPropertyToDb = (p) => ({
   sort_order: p.sort_order || 0
 });
 
-const mapDbToBanner = (b) => ({
+// Where a banner's buttons go when no link was ever saved for it
+const defaultBannerLinks = {
+  banner_1: { primaryButtonLink: '#quote', secondaryButtonLink: '#plans' },
+  banner_2: { primaryButtonLink: '#real-estate', secondaryButtonLink: '#contact' }
+};
+
+// Button links and the mobile image have no columns in the banners table, so they are
+// kept in one settings row (banner_extras), keyed by banner id.
+const mapDbToBanner = (b, extras) => ({
+  primaryButtonLink: '#contact',
+  secondaryButtonLink: '#plans',
+  mobileImage: '',
+  ...defaultBannerLinks[b.id],
+  ...extras?.[b.id],
   id: b.id,
   badge: b.badge,
   title: b.title,
@@ -183,7 +196,7 @@ const mapBannerToDb = (b) => ({
   description: b.description,
   primary_button_text: b.primaryButtonText || '',
   secondary_button_text: b.secondaryButtonText || '',
-  families_count: b.familiesCount || '1,200+',
+  families_count: b.familiesCount ?? '1,200+',
   background_image: b.backgroundImage || '',
   hidden: b.hidden || false,
   sort_order: b.sort_order || 0
@@ -755,7 +768,7 @@ export const AppProvider = ({ children }) => {
           realEstate: (realEstateDb || []).map(mapDbToProperty),
           testimonials: (testimonialsDb || []).map(t => ({ ...t })),
           media: (mediaDb || []).map(m => ({ ...m })),
-          banners: (bannersDb || []).map(mapDbToBanner),
+          banners: (bannersDb || []).map(b => mapDbToBanner(b, settingsMap['banner_extras'])),
           benefits: (benefitsDb || []).map(b => ({ ...b })),
           gallery: gallery,
           services: settingsMap['service_lines'] || defaultServices,
@@ -1108,22 +1121,44 @@ export const AppProvider = ({ children }) => {
     saveConfig({ ...config, services });
   };
 
+  // Saves one banner's links and mobile image, leaving every other banner's as stored
+  const saveBannerExtras = async (banner) => {
+    const { data, error: readError } = await supabase.from('settings').select('value').eq('key', 'banner_extras').maybeSingle();
+    if (readError) throw new Error(readError.message);
+    const value = {
+      ...data?.value,
+      [banner.id]: {
+        primaryButtonLink: banner.primaryButtonLink || '',
+        secondaryButtonLink: banner.secondaryButtonLink || '',
+        mobileImage: banner.mobileImage || ''
+      }
+    };
+    const { error } = await supabase.from('settings').upsert({ key: 'banner_extras', value, updated_at: new Date().toISOString() });
+    if (error) throw new Error(error.message);
+  };
+
   // CRUD for Hero Banners
   const addBanner = async (banner) => {
     const id = 'banner_' + Date.now();
     const bannerWithId = { ...banner, id, sort_order: (config?.banners || []).length };
     if (supabase) {
       const dbBanner = mapBannerToDb(bannerWithId);
-      await supabase.from('banners').insert([dbBanner]);
+      const { error } = await supabase.from('banners').insert([dbBanner]);
+      if (error) throw new Error(error.message);
+      await saveBannerExtras(bannerWithId);
     }
     const banners = [...(config?.banners || []), bannerWithId];
     saveConfig({ ...config, banners });
   };
 
-  const updateBanner = async (updatedBanner) => {
+  const updateBanner = async (changes) => {
+    // Keep fields the form does not carry, such as the slide's position
+    const updatedBanner = { ...(config?.banners || []).find(b => b.id === changes.id), ...changes };
     if (supabase) {
       const dbBanner = mapBannerToDb(updatedBanner);
-      await supabase.from('banners').update(dbBanner).eq('id', updatedBanner.id);
+      const { error } = await supabase.from('banners').update(dbBanner).eq('id', updatedBanner.id);
+      if (error) throw new Error(error.message);
+      await saveBannerExtras(updatedBanner);
     }
     const banners = (config?.banners || []).map(b => b.id === updatedBanner.id ? updatedBanner : b);
     saveConfig({ ...config, banners });
@@ -1182,7 +1217,8 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const reorderBanners = async (updatedBanners) => {
+  const reorderBanners = async (reordered) => {
+    const updatedBanners = reordered.map((b, idx) => ({ ...b, sort_order: idx }));
     saveConfig({ ...config, banners: updatedBanners });
     if (supabase) {
       await Promise.all(updatedBanners.map((b, idx) =>

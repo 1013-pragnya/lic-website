@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Button from '../components/Button';
 import { ShieldCheck, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useConfig } from '../config/AppContext';
@@ -7,6 +8,7 @@ import './Hero.css';
 
 export default function Hero() {
   const { agentConfig } = useConfig();
+  const navigate = useNavigate();
   
   // Get active banners
   const banners = agentConfig?.banners?.filter(b => !b.hidden) || [];
@@ -58,7 +60,7 @@ export default function Hero() {
     return null;
   }
 
-  const currentBanner = banners[currentIndex];
+  const currentBanner = banners[currentIndex] || banners[0];
 
   const handlePrev = () => {
     setCurrentIndex(prev => {
@@ -86,6 +88,15 @@ export default function Hero() {
         behavior: 'smooth'
       });
     }
+  };
+
+  // A banner button can point to a homepage section (#plans), a page (/loans) or another website
+  const handleButtonLink = (link) => {
+    if (!link) return;
+    if (link.startsWith('#')) handleScrollTo(link.slice(1));
+    else if (link.startsWith('/')) navigate(link);
+    else if (/^(https?:|tel:|mailto:)/i.test(link)) window.location.href = link;
+    else handleScrollTo(link);
   };
 
   // Select dynamic banner background (Mobile vs Desktop)
@@ -182,12 +193,12 @@ export default function Hero() {
 
             <div className="hero-actions">
               {currentBanner.primaryButtonText && (
-                <Button variant="primary" onClick={() => handleScrollTo(currentBanner.primaryButtonLink.replace('#', ''))}>
+                <Button variant="primary" onClick={() => handleButtonLink(currentBanner.primaryButtonLink)}>
                   {currentBanner.primaryButtonText} <ArrowRight size={18} />
                 </Button>
               )}
               {currentBanner.secondaryButtonText && (
-                <Button variant="secondary" onClick={() => handleScrollTo(currentBanner.secondaryButtonLink.replace('#', ''))}>
+                <Button variant="secondary" onClick={() => handleButtonLink(currentBanner.secondaryButtonLink)}>
                   {currentBanner.secondaryButtonText}
                 </Button>
               )}
