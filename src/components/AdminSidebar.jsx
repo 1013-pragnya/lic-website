@@ -44,6 +44,9 @@ export default function AdminSidebar({ user, isOpen, isMobile, onClose }) {
       }}
     >
       <style>{`
+        .sidebar-brand, .sidebar-user {
+          flex-shrink: 0;
+        }
         .sidebar-brand {
           padding: 24px;
           border-bottom: 1px solid var(--admin-border);
@@ -74,6 +77,7 @@ export default function AdminSidebar({ user, isOpen, isMobile, onClose }) {
         }
         .sidebar-nav {
           flex: 1;
+          min-height: 0;
           overflow-y: auto;
           padding: 16px 12px;
           display: flex;

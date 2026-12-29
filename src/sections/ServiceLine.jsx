@@ -25,7 +25,7 @@ export default function ServiceLine({ line }) {
           </button>
         </div>
         <p className="service-line-intro">{info.intro}</p>
-        <div className="service-grid">
+        <div className="service-slider">
           {services.map((service) => <ServiceCard key={service.id} service={service} />)}
         </div>
       </div>

@@ -72,7 +72,7 @@ const DEFAULT_SETTINGS = [
   {
     key: 'site_settings',
     value: {
-      logoText: "RR INSURANCE &\nFINANCIAL SERVICES",
+      logoText: "RR FINANCIAL SERVICES",
       logoUrl: "",
       faviconUrl: "",
       primaryColor: "#cfa844",

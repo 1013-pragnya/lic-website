@@ -61,7 +61,7 @@ export default function Settings() {
             <input
               type="text"
               className="admin-input"
-              placeholder="e.g. RR INSURANCE &\nFINANCIAL SERVICES"
+              placeholder="e.g. RR FINANCIAL SERVICES"
               {...register('logoText')}
             />
           </div>

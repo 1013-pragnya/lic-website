@@ -381,7 +381,7 @@ export const AppProvider = ({ children }) => {
           currentConfig.media = [...agentConfig.media, ...customMedia];
         }
         if (currentConfig.settings) {
-          currentConfig.settings.logoText = "RR INSURANCE &\nFINANCIAL SERVICES";
+          currentConfig.settings.logoText = "RR FINANCIAL SERVICES";
         }
       } else {
         currentConfig = {
@@ -446,7 +446,7 @@ export const AppProvider = ({ children }) => {
             { id: 'g5', url: '/shamsuddin-event.jpg', caption: 'Award Ceremony' }
           ],
           settings: {
-            logoText: "RR INSURANCE &\nFINANCIAL SERVICES",
+            logoText: "RR FINANCIAL SERVICES",
             logoUrl: "",
             faviconUrl: "",
             primaryColor: "#cfa844",
@@ -989,7 +989,7 @@ export const AppProvider = ({ children }) => {
       {
         key: 'site_settings',
         value: {
-          logoText: "RR INSURANCE &\nFINANCIAL SERVICES",
+          logoText: "RR FINANCIAL SERVICES",
           logoUrl: "",
           faviconUrl: "",
           primaryColor: "#cfa844",

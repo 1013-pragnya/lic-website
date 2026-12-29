@@ -13,6 +13,43 @@
   gap: 24px;
 }
 
+/* Homepage row: 3.5 cards on desktop, 2.5 on tablet, 1.5 on mobile. The half card shows there is more. */
+.service-slider {
+  --cards: 3.5;
+  --gap: 24px;
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 10px 0 24px;
+  scrollbar-width: none;
+}
+
+.service-slider::-webkit-scrollbar {
+  display: none;
+}
+
+.service-slider .service-card {
+  /* the whole cards in view (cards - 0.5) each have one gap after them */
+  flex: 0 0 calc((100% - (var(--cards) - 0.5) * var(--gap)) / var(--cards));
+  min-width: 0;
+  box-sizing: border-box;
+  scroll-snap-align: start;
+}
+
+/* A mouse can't swipe, so give it a slim scrollbar */
+@media (hover: hover) and (pointer: fine) {
+  .service-slider {
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary-gold) transparent;
+  }
+
+  .service-slider::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+}
+
 .service-card {
   display: flex;
   flex-direction: column;
@@ -257,6 +294,13 @@
   margin-top: 40px;
 }
 
+@media (max-width: 1200px) {
+  .service-slider {
+    --cards: 2.5;
+    --gap: 20px;
+  }
+}
+
 @media (max-width: 1024px) {
   .service-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -269,6 +313,11 @@
 }
 
 @media (max-width: 640px) {
+  .service-slider {
+    --cards: 1.5;
+    --gap: 14px;
+  }
+
   .service-grid,
   .service-detail-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -278,6 +327,15 @@
   .service-card-body,
   .service-detail-panel {
     padding: 22px;
+  }
+
+  .service-slider .service-card-body {
+    padding: 16px;
+  }
+
+  .service-slider .service-card-title {
+    font-size: 1.05rem;
+    overflow-wrap: break-word;
   }
 
   .service-back {
