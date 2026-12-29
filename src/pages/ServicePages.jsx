@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, FileText, UserCheck, MessageSquare, Phone, Shield } from 'lucide-react';
 import { useConfig } from '../config/AppContext';
 import { SERVICE_LINES, serviceImage, servicePath, servicesForLine } from '../config/serviceLines';
 import { serviceIcons } from '../components/serviceIcons';
 import ServiceCard from '../components/ServiceCard';
 import Button from '../components/Button';
+import NotFound from './NotFound';
 import './PremiumPartnerPage.css';
 import '../components/Services.css';
 
@@ -23,7 +24,7 @@ function ServiceHero({ backTo, backLabel, badge, title, text, image, children })
             <p className="partner-hero-subtitle">{text}</p>
             {children}
           </div>
-          {image && <img className="service-hero-image" src={image} alt={title} width="1200" height="675" />}
+          {image && <img className="service-hero-image" src={image} alt={title} width="1200" height="675" fetchPriority="high" />}
         </div>
       </div>
     </header>
@@ -38,19 +39,20 @@ export function ServiceLinePage({ line }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   return (
-    <div className="premium-partner-page">
+    <main className="premium-partner-page">
       <ServiceHero backTo="/" backLabel="Back to Home" badge={info.subtitle} title={info.label} text={info.intro} />
-      <main className="container service-page-body">
+      <div className="container service-page-body">
         {services.length > 0 ? (
           <div className="service-grid">
+            <h2 className="sr-only">{info.label} we help with</h2>
             {services.map((service) => <ServiceCard key={service.id} service={service} />)}
           </div>
         ) : (
           <p className="service-line-intro">Please contact us for details of our {info.label.toLowerCase()}.</p>
         )}
         <p className="service-note">{info.note}</p>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 
@@ -70,7 +72,7 @@ function ServiceDetails({ service, info }) {
   const message = encodeURIComponent(`Hi ${firstName}, I'm interested in ${service.title}. Please share the details.`);
 
   return (
-    <div className="premium-partner-page">
+    <main className="premium-partner-page">
       <ServiceHero
         backTo={info.path}
         backLabel={`All ${info.label}`}
@@ -92,7 +94,7 @@ function ServiceDetails({ service, info }) {
         </div>
       </ServiceHero>
 
-      <main className="container service-page-body">
+      <div className="container service-page-body">
         {overview.length > 0 && (
           <section className="service-overview">
             <h2>About {service.title.toLowerCase()} in Hyderabad</h2>
@@ -155,8 +157,8 @@ function ServiceDetails({ service, info }) {
           </nav>
         )}
         <p className="service-note">{info.note}</p>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 
@@ -167,6 +169,6 @@ export function ServiceDetailPage({ line }) {
   const info = SERVICE_LINES[line];
   const service = servicesForLine(agentConfig?.services, line).find((s) => s.id === serviceId);
 
-  if (!service) return <Navigate to={info.path} replace />;
+  if (!service) return <NotFound />;
   return <ServiceDetails key={service.id} service={service} info={info} />;
 }

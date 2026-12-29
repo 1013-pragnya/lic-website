@@ -280,27 +280,26 @@ export default function Hero() {
               <div className="carousel-dots" style={{
                 position: 'absolute',
                 left: '50%',
-                bottom: '22px',
+                bottom: '14px',
                 transform: 'translateX(-50%)',
                 zIndex: 10,
-                display: 'flex',
-                gap: '8px'
+                display: 'flex'
               }}>
                 {banners.map((_, idx) => (
                   <button
                     key={idx}
                     onClick={() => setCurrentIndex(idx)}
-                    style={{
+                    style={{ height: '24px', minWidth: '24px', padding: 0, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    title={`Go to slide ${idx + 1}`}
+                  >
+                    <span style={{
                       width: idx === currentIndex ? '24px' : '8px',
                       height: '8px',
                       borderRadius: '4px',
                       background: idx === currentIndex ? 'var(--primary-gold)' : 'rgba(255, 255, 255, 0.3)',
-                      border: 'none',
-                      cursor: 'pointer',
                       transition: 'all 0.3s ease'
-                    }}
-                    title={`Go to slide ${idx + 1}`}
-                  />
+                    }} />
+                  </button>
                 ))}
               </div>
             )}

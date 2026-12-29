@@ -61,7 +61,7 @@ export default function RealEstateAll() {
   };
 
   return (
-    <div className="view-all-page real-estate-all">
+    <main className="view-all-page real-estate-all">
       {/* Premium Hero Banner */}
       <section 
         className="partner-hero" 
@@ -109,6 +109,7 @@ export default function RealEstateAll() {
               <Search className="search-icon text-gold" size={18} />
               <input 
                 type="text" 
+                aria-label="Search properties"
                 placeholder="Search by project name, location, keyword..." 
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(8); }}
@@ -122,6 +123,7 @@ export default function RealEstateAll() {
               <div className="filter-item">
                 <label className="filter-label"><Building size={14} /> Category</label>
                 <select 
+                  aria-label="Category"
                   value={selectedCategory} 
                   onChange={(e) => { setSelectedCategory(e.target.value); setVisibleCount(8); }}
                   className="filter-select"
@@ -137,6 +139,7 @@ export default function RealEstateAll() {
               <div className="filter-item">
                 <label className="filter-label"><MapPin size={14} /> Location</label>
                 <select 
+                  aria-label="Location"
                   value={selectedLocation} 
                   onChange={(e) => { setSelectedLocation(e.target.value); setVisibleCount(8); }}
                   className="filter-select"
@@ -153,8 +156,9 @@ export default function RealEstateAll() {
       </section>
 
       {/* Grid Listing Section */}
-      <main className="listing-main">
+      <div className="listing-main">
         <div className="container">
+          <h2 className="sr-only">Properties</h2>
           
           {filteredProperties.length === 0 ? (
             <div className="no-results glass-panel">
@@ -192,7 +196,7 @@ export default function RealEstateAll() {
           )}
 
         </div>
-      </main>
+      </div>
 
       {/* Property Details Modal */}
       {selectedProperty && (
@@ -284,6 +288,6 @@ export default function RealEstateAll() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useState, useEffect } from 'react';
 import { agentConfig } from './agentConfig';
 import { getImageBinary, saveImageBinary, deleteImageBinary } from './mediaStorage';
 import { supabase } from '../lib/supabaseClient';
@@ -242,9 +242,13 @@ const mapPartnerToDb = (p) => ({
   sort_order: p.sort_order || 0
 });
 
+// Every plan column except the picture. Uploaded pictures are stored inside the plan itself and
+// add up to more than a megabyte, so visitors get them one by one as they scroll.
+const PLAN_COLUMNS = 'id,title,provider,category,tagline,icon,description,logo,benefits,eligibility,hidden,sort_order,created_at,updated_at';
+
 // Loads the public website content. Enquiries are loaded separately, for admins only.
 // Also used by the build to write the page files.
-export const fetchContent = async (db) => {
+export const fetchContent = async (db, { planImages = true } = {}) => {
   const [
     plansRes,
     realEstateRes,
@@ -255,7 +259,7 @@ export const fetchContent = async (db) => {
     mediaRes,
     settingsRes
   ] = await Promise.all([
-    db.from('plans').select('*').order('sort_order', { ascending: true }),
+    db.from('plans').select(planImages ? '*' : PLAN_COLUMNS).order('sort_order', { ascending: true }),
     db.from('real_estate').select('*').order('sort_order', { ascending: true }),
     db.from('testimonials').select('*').order('sort_order', { ascending: true }),
     db.from('partners').select('*').order('sort_order', { ascending: true }),
@@ -336,6 +340,7 @@ export const AppProvider = ({ children }) => {
   const [contacts, setContacts] = useState([]);
   const [enquiriesError, setEnquiriesError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [hasAllPlanImages, setHasAllPlanImages] = useState(true);
 
   // Helper to save configuration locally
   const saveConfig = (newConfig) => {
@@ -473,7 +478,9 @@ export const AppProvider = ({ children }) => {
           throw new Error("Supabase is not configured.");
         }
 
-        const currentConfig = await fetchContent(supabase);
+        const planImages = window.location.pathname.startsWith('/admin');
+        const currentConfig = await fetchContent(supabase, { planImages });
+        setHasAllPlanImages(planImages);
         applyThemeColors(currentConfig.settings);
         setConfig(currentConfig);
       } catch (err) {
@@ -487,6 +494,36 @@ export const AppProvider = ({ children }) => {
     if (supabase) clearOldPrivateData();
     initData();
   }, []);
+
+  const addPlanImages = useCallback((rows) => {
+    const images = new Map(rows.map(row => [row.id, row.image]));
+    setConfig(current => current && {
+      ...current,
+      plans: current.plans.map(plan => images.has(plan.id) ? { ...plan, image: images.get(plan.id) } : plan)
+    });
+  }, []);
+
+  // Cards that come into view together share one request
+  const imageQueue = useRef([]);
+  const loadPlanImage = useCallback((id) => {
+    imageQueue.current.push(id);
+    if (imageQueue.current.length > 1) return;
+    setTimeout(async () => {
+      const ids = imageQueue.current;
+      imageQueue.current = [];
+      const { data } = await supabase.from('plans').select('id,image').in('id', ids);
+      // A picture that could not be loaded shows the insurer's logo instead
+      addPlanImages(data || ids.map(planId => ({ id: planId, image: null })));
+    }, 60);
+  }, [addPlanImages]);
+
+  // The admin panel saves whole plans, so it must have every picture before it opens
+  const loadAllPlanImages = useCallback(async () => {
+    const { data, error } = await supabase.from('plans').select('id,image');
+    if (error) throw new Error(error.message);
+    addPlanImages(data);
+    setHasAllPlanImages(true);
+  }, [addPlanImages]);
 
   // Real-time local state sync across browser tabs (e.g., website tab & admin tab)
   useEffect(() => {
@@ -1216,6 +1253,9 @@ export const AppProvider = ({ children }) => {
       contacts,
       loading,
       enquiriesError,
+      loadPlanImage,
+      loadAllPlanImages,
+      hasAllPlanImages,
       loadEnquiries,
       clearEnquiries,
       updateHero,

@@ -369,12 +369,12 @@
 
 .bar.bg-muted {
   background: #cbd5e1;
-  color: var(--text-primary);
+  color: #1e293b;
 }
 
 .bar.bg-blue {
   background: #bae6fd;
-  color: #0369a1;
+  color: #075985;
   border-right: 2px solid #0284c7;
 }
 

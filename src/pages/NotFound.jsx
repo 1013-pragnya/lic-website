@@ -4,8 +4,8 @@ import '../components/Services.css';
 
 export default function NotFound() {
   return (
-    <div className="premium-partner-page">
-      <main className="service-hero">
+    <main className="premium-partner-page">
+      <div className="service-hero">
         <div className="container">
           <span className="partner-badge">404</span>
           <h1 className="partner-hero-title">Page not found</h1>
@@ -14,7 +14,7 @@ export default function NotFound() {
             <Link to="/" className="btn btn-primary"><span className="btn-content">Go to homepage</span></Link>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

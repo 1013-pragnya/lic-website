@@ -14,15 +14,13 @@
   "rewrites": [
     { "source": "/admin", "destination": "/app.html" },
     { "source": "/admin/(.*)", "destination": "/app.html" },
-    { "source": "/login", "destination": "/app.html" },
-    { "source": "/insurance/commercial/:service", "destination": "/app.html" },
-    { "source": "/loans/:service", "destination": "/app.html" }
+    { "source": "/login", "destination": "/app.html" }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://dxuoaxgfwugpitffmyub.supabase.co; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://dxuoaxgfwugpitffmyub.supabase.co; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },

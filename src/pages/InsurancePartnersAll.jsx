@@ -36,7 +36,7 @@ export default function InsurancePartnersAll() {
   };
 
   return (
-    <div className="premium-partner-page partners-view-all">
+    <main className="premium-partner-page partners-view-all">
       {/* Hero Banner */}
       <section 
         className="partner-hero" 
@@ -126,6 +126,6 @@ export default function InsurancePartnersAll() {
 
         </div>
       </section>
-    </div>
+    </main>
   );
 }

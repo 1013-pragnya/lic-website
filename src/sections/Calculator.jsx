@@ -139,7 +139,7 @@ Please advise on the best LIC plans to achieve this goal.`);
             {/* Input 1: Monthly Saving */}
             <div className="slider-group">
               <div className="slider-info">
-                <label className="slider-label">Monthly Investment</label>
+                <label className="slider-label" htmlFor="calculator-investment">Monthly Investment</label>
                 <span className="slider-value text-gold">{formatCurrency(investment)}</span>
               </div>
               <input 
@@ -147,6 +147,7 @@ Please advise on the best LIC plans to achieve this goal.`);
                 min="2000" 
                 max="100000" 
                 step="1000" 
+                id="calculator-investment"
                 value={investment}
                 onChange={(e) => setInvestment(Number(e.target.value))}
                 className="custom-range-slider"
@@ -160,7 +161,7 @@ Please advise on the best LIC plans to achieve this goal.`);
             {/* Input 2: Time Period */}
             <div className="slider-group">
               <div className="slider-info">
-                <label className="slider-label">Time Period</label>
+                <label className="slider-label" htmlFor="calculator-years">Time Period</label>
                 <span className="slider-value text-gold">{years} Years</span>
               </div>
               <input 
@@ -168,6 +169,7 @@ Please advise on the best LIC plans to achieve this goal.`);
                 min="5" 
                 max="30" 
                 step="1" 
+                id="calculator-years"
                 value={years}
                 onChange={(e) => setYears(Number(e.target.value))}
                 className="custom-range-slider"
@@ -181,7 +183,7 @@ Please advise on the best LIC plans to achieve this goal.`);
             {/* Input 3: Target Goal */}
             <div className="slider-group">
               <div className="slider-info">
-                <label className="slider-label">Target Goal Amount</label>
+                <label className="slider-label" htmlFor="calculator-goal">Target Goal Amount</label>
                 <span className="slider-value text-gold">{formatCurrency(goal)}</span>
               </div>
               <input 
@@ -189,6 +191,7 @@ Please advise on the best LIC plans to achieve this goal.`);
                 min="500000" 
                 max="30000000" 
                 step="50000" 
+                id="calculator-goal"
                 value={goal}
                 onChange={(e) => setGoal(Number(e.target.value))}
                 className="custom-range-slider"

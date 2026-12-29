@@ -12,6 +12,7 @@
   overflow-x: auto;
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px; /* same as the side padding, so the first card is not nudged on load */
   scrollbar-width: none; /* Hide standard Firefox scrollbars */
   -ms-overflow-style: none; /* Hide IE scrollbars */
   padding: 20px 4px 30px; /* Padding for hover shadows and translateY space */

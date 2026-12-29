@@ -843,6 +843,7 @@
   display: flex;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px; /* same as the side padding, so the first card is not nudged on load */
   gap: 24px;
   width: 100%;
   box-sizing: border-box;
@@ -876,19 +877,15 @@
 
 /* Animated Skeleton Loader */
 @keyframes skeleton-loading {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
+  50% {
+    opacity: 0.5;
   }
 }
 
 .skeleton-banner {
   width: 100%;
   height: 220px;
-  background: linear-gradient(90deg, #090f1d 25%, #16223f 50%, #090f1d 75%);
-  background-size: 200% 100%;
+  background: #16223f;
   animation: skeleton-loading 1.5s infinite linear;
   border-radius: 20px 20px 0 0;
 }

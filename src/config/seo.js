@@ -1,6 +1,6 @@
 // Search engine details for every public page. Used in the browser and by tools/prerender.mjs,
 // which writes the same details into the page files at build time.
-import { SERVICE_LINES, serviceImage, servicePath, servicesForLine } from './serviceLines';
+import { SERVICE_LINES, defaultServices, serviceImage, servicePath, servicesForLine } from './serviceLines';
 
 export const SITE_URL = 'https://rrfs.in';
 const BUSINESS_NAME = 'RR Insurance & Financial Services';
@@ -73,6 +73,27 @@ const shorten = (text, max = 158) => {
   return clean.length <= max ? clean : clean.slice(0, max - 1).replace(/\s+\S*$/, '') + '…';
 };
 
+// For services whose own description is too long for a search result. Used only while that
+// description is still the built-in one, so wording changed in the admin panel always wins.
+const SHORT_DESCRIPTIONS = {
+  'business-insurance': 'Business insurance in Hyderabad for shops, offices and factories: premises, stock and public liability together under one package policy.',
+  'motor-insurance': 'Motor insurance in Hyderabad for cars, commercial vehicles and fleets, covering accidents, theft and damage, with help choosing a policy.',
+  'loan-against-property': 'Loan against property in Hyderabad: raise funds by mortgaging a house, shop or commercial property you own and continue to use.'
+};
+
+const serviceDescription = (service) => {
+  const short = SHORT_DESCRIPTIONS[service.id];
+  const builtIn = defaultServices.find(s => s.id === service.id)?.description;
+  return short && service.description === builtIn
+    ? short
+    : shorten(`${service.title} in Hyderabad. ${service.description}`);
+};
+
+const serviceTitle = (service, line) => {
+  const full = `${service.title} in Hyderabad | ${line.label} | RRFS`;
+  return full.length <= 60 ? full : `${service.title} in Hyderabad | RRFS`;
+};
+
 const fullUrl = (path) => /^https?:/.test(path) ? path : SITE_URL + path;
 
 // Only facts that match on both the website and the Google listing. The office address and
@@ -142,11 +163,10 @@ export const seoFor = (rawPath, config) => {
 
   const line = SERVICE_LINES[service.line];
   const image = serviceImage(service, config?.media);
-  const description = shorten(`${service.title} in Hyderabad. ${service.description}`);
   return {
     ...base,
-    title: `${service.title} in Hyderabad | ${line.label} | RRFS`,
-    description,
+    title: serviceTitle(service, line),
+    description: serviceDescription(service),
     image: image && !image.startsWith('data:') ? fullUrl(image) : base.image,
     graph: [
       organization(config),

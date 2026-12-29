@@ -8,7 +8,8 @@ export default function ProtectedRoute({ children }) {
   const [isVerifying, setIsVerifying] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const location = useLocation();
-  const { loadEnquiries, clearEnquiries } = useConfig();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const { loadEnquiries, clearEnquiries, hasAllPlanImages, loadAllPlanImages } = useConfig();
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -29,6 +30,13 @@ export default function ProtectedRoute({ children }) {
     return clearEnquiries;
   }, [isAuthenticated, loadEnquiries, clearEnquiries]);
 
+  // Coming here from the public pages: fetch the plan pictures those pages left out, so that
+  // saving a plan can never lose its picture
+  useEffect(() => {
+    if (!isAuthenticated || hasAllPlanImages) return;
+    loadAllPlanImages().catch(() => setLoadFailed(true));
+  }, [isAuthenticated, hasAllPlanImages, loadAllPlanImages]);
+
   // Leave the admin panel at once if the login ends, including in another tab
   useEffect(() => {
     const { data } = supabase?.auth.onAuthStateChange((event) => {
@@ -37,7 +45,15 @@ export default function ProtectedRoute({ children }) {
     return () => data?.subscription.unsubscribe();
   }, []);
 
-  if (isVerifying) {
+  if (isAuthenticated && loadFailed && !hasAllPlanImages) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center' }}>
+        <p role="alert">The admin panel could not load everything it needs. Please check your connection and reload the page.</p>
+      </div>
+    );
+  }
+
+  if (isVerifying || (isAuthenticated && !hasAllPlanImages)) {
     // Premium theme-aligned glass spinner
     return (
       <div 

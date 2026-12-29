@@ -19,7 +19,9 @@ if (!shell.includes('<!--prerendered-->')) throw new Error('The page shell has c
 const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
-// Pages with no ready-made copy: the admin area, services added since the last deploy, unknown addresses
+// The admin area has no ready-made copy. Any other address without one answers "not found" (404.html).
+// That page still starts the site, so visitors can open a service added since the last deploy;
+// search engines pick it up after the next deploy.
 await fs.writeFile(path.join(outDir, 'app.html'), shell.replace('<!--prerendered-->', ''));
 await fs.writeFile(path.join(outDir, '404.html'),
   shell.replace('<!--prerendered-->', '').replace('</head>', '  <meta name="robots" content="noindex" data-seo />\n  </head>'));

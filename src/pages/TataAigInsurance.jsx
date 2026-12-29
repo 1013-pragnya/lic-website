@@ -2,88 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConfig } from '../config/AppContext';
 import Button from '../components/Button';
+import PlanBanner from '../components/PlanBanner';
 import { Shield, CheckCircle, X, ArrowLeft, ArrowDown } from 'lucide-react';
 import './RealEstateAll.css';
 import './PremiumPartnerPage.css';
 import '../sections/Plans.css';
 
-import licLogo from '../assets/lic-logo.webp';
-import tataLogo from '../assets/tata-logo.webp';
-import hdfcLogo from '../assets/hdfc-logo.webp';
-import careLogo from '../assets/care-logo.webp';
-import starLogo from '../assets/star-logo.webp';
-
-function CardBanner({ src, alt, provider }) {
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState(false);
-
-  const getProviderLogo = (prov) => {
-    switch (prov?.toUpperCase()) {
-      case 'LIC':
-        return licLogo;
-      case 'TATA AIG':
-        return tataLogo;
-      case 'HDFC ERGO':
-        return hdfcLogo;
-      case 'CARE HEALTH':
-      case 'CARE':
-        return careLogo;
-      case 'STAR HEALTH':
-      case 'STAR':
-        return starLogo;
-      default:
-        return null;
-    }
-  };
-
-  const logoUrl = getProviderLogo(provider);
-
-  if (error || !src) {
-    return (
-      <div className="fallback-banner">
-        {logoUrl ? (
-          <div className="fallback-banner-logo-wrapper">
-            <img src={logoUrl} alt={provider} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-          </div>
-        ) : (
-          <span style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--primary-gold)' }}>
-            {provider}
-          </span>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ position: 'relative', width: '100%', height: '220px', overflow: 'hidden', borderRadius: '20px 20px 0 0' }}>
-      {!loaded && (
-        <div 
-          className="skeleton-banner" 
-          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 2 }} 
-        />
-      )}
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        onLoad={() => setLoaded(true)}
-        onError={() => setError(true)}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          objectPosition: 'center',
-          display: 'block'
-        }}
-      />
-    </div>
-  );
-}
 
 export default function TataAigInsurance() {
   const { agentConfig } = useConfig();
   const navigate = useNavigate();
-  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [openPlan, setSelectedPlan] = useState(null);
+  const selectedPlan = openPlan && (agentConfig?.plans?.find(plan => plan.id === openPlan.id) || openPlan);
 
   // Scroll to top on mount
   useEffect(() => {
@@ -120,7 +50,7 @@ export default function TataAigInsurance() {
   };
 
   return (
-    <div className="premium-partner-page tata-insurance-page">
+    <main className="premium-partner-page tata-insurance-page">
       {/* Premium Hero Banner */}
       <section 
         className="partner-hero" 
@@ -161,8 +91,8 @@ export default function TataAigInsurance() {
           {plans.length === 0 ? (
             <div className="no-results glass-panel" style={{ textAlign: 'center', padding: '40px' }}>
               <Shield size={48} className="text-gold float-animation" style={{ margin: '0 auto 16px' }} />
-              <h3>No Tata AIG Plans Loaded</h3>
-              <p>Check the administration settings or reload the page.</p>
+              <h3>Ask us about Tata AIG plans</h3>
+              <p>Plan details are not listed here right now. Call or WhatsApp us and we will go through what is available.</p>
             </div>
           ) : (
             <div className="premium-insurance-grid">
@@ -187,7 +117,7 @@ export default function TataAigInsurance() {
                     onClick={() => handleOpenModal(plan)}
                   >
                     <div className="card-image-wrapper">
-                      <CardBanner src={plan.image} alt={plan.title} provider={plan.provider} />
+                      <PlanBanner plan={plan} />
                     </div>
                     
                     <div className="card-details-wrapper">
@@ -307,6 +237,6 @@ export default function TataAigInsurance() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

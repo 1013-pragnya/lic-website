@@ -155,6 +155,7 @@ export default function About() {
                 src={agentConfig?.photoUrl} 
                 alt={agentConfig?.name} 
                 className="agent-portrait-img"
+                loading="lazy"
               />
               <div className="experience-sticker float-animation">
                 <Calendar className="sticker-icon" size={22} />

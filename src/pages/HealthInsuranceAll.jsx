@@ -2,16 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConfig } from '../config/AppContext';
 import Button from '../components/Button';
+import PlanBanner from '../components/PlanBanner';
 import { Shield, TrendingUp, Coins, Wallet, GraduationCap, Heart, CheckCircle, X, Search, SlidersHorizontal, ArrowLeft, ArrowRight } from 'lucide-react';
 import './RealEstateAll.css';
 import './PremiumPartnerPage.css';
 import './HealthInsuranceAll.css';
 
-import licLogo from '../assets/lic-logo.webp';
-import tataLogo from '../assets/tata-logo.webp';
-import hdfcLogo from '../assets/hdfc-logo.webp';
-import careLogo from '../assets/care-logo.webp';
-import starLogo from '../assets/star-logo.webp';
 
 const iconMap = {
   Shield: Shield,
@@ -22,79 +18,13 @@ const iconMap = {
   Heart: Heart
 };
 
-function CardBanner({ src, alt, provider }) {
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState(false);
-
-  const getProviderLogo = (prov) => {
-    switch (prov?.toUpperCase()) {
-      case 'LIC':
-        return licLogo;
-      case 'TATA AIG':
-        return tataLogo;
-      case 'HDFC ERGO':
-        return hdfcLogo;
-      case 'CARE HEALTH':
-      case 'CARE':
-        return careLogo;
-      case 'STAR HEALTH':
-      case 'STAR':
-        return starLogo;
-      default:
-        return null;
-    }
-  };
-
-  const logoUrl = getProviderLogo(provider);
-
-  if (error || !src) {
-    return (
-      <div className="fallback-banner">
-        {logoUrl ? (
-          <div className="fallback-banner-logo-wrapper">
-            <img src={logoUrl} alt={provider} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-          </div>
-        ) : (
-          <span style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--primary-gold)' }}>
-            {provider}
-          </span>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ position: 'relative', width: '100%', height: '220px', overflow: 'hidden', borderRadius: '20px 20px 0 0' }}>
-      {!loaded && (
-        <div 
-          className="skeleton-banner" 
-          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 2 }} 
-        />
-      )}
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        onLoad={() => setLoaded(true)}
-        onError={() => setError(true)}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          objectPosition: 'center',
-          display: 'block'
-        }}
-      />
-    </div>
-  );
-}
-
 export default function HealthInsuranceAll() {
   const { agentConfig } = useConfig();
   const navigate = useNavigate();
 
   // Selected plan modal
-  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [openPlan, setSelectedPlan] = useState(null);
+  const selectedPlan = openPlan && (agentConfig?.plans?.find(plan => plan.id === openPlan.id) || openPlan);
 
   // Filter and search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -151,7 +81,7 @@ export default function HealthInsuranceAll() {
   };
 
   return (
-    <div className="view-all-page health-insurance-all">
+    <main className="view-all-page health-insurance-all">
       {/* Premium Hero Banner */}
       <section 
         className="partner-hero" 
@@ -199,6 +129,7 @@ export default function HealthInsuranceAll() {
               <Search className="search-icon text-gold" size={18} />
               <input 
                 type="text" 
+                aria-label="Search plans"
                 placeholder="Search by policy name, coverage benefits, keywords..." 
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(8); }}
@@ -212,6 +143,7 @@ export default function HealthInsuranceAll() {
               <div className="filter-item">
                 <label className="filter-label"><Shield size={14} /> Provider</label>
                 <select 
+                  aria-label="Provider"
                   value={selectedProvider} 
                   onChange={(e) => { setSelectedProvider(e.target.value); setVisibleCount(8); }}
                   className="filter-select"
@@ -229,8 +161,9 @@ export default function HealthInsuranceAll() {
       </section>
 
       {/* Grid Listing Section */}
-      <main className="listing-main">
+      <div className="listing-main">
         <div className="container">
+          <h2 className="sr-only">Plans</h2>
           
           {filteredPlans.length === 0 ? (
             <div className="no-results glass-panel">
@@ -268,7 +201,7 @@ export default function HealthInsuranceAll() {
                       onClick={() => handleOpenModal(plan)}
                     >
                       <div className="card-image-wrapper">
-                        <CardBanner src={plan.image} alt={plan.title} provider={plan.provider} />
+                        <PlanBanner plan={plan} />
                       </div>
                       
                       <div className="card-details-wrapper">
@@ -320,7 +253,7 @@ export default function HealthInsuranceAll() {
           )}
 
         </div>
-      </main>
+      </div>
 
       {/* Modal Dialog Sheet */}
       {selectedPlan && (
@@ -399,6 +332,6 @@ export default function HealthInsuranceAll() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

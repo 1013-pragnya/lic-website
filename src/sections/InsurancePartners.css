@@ -92,7 +92,7 @@
   font-family: 'Poppins', sans-serif !important;
   font-weight: 600;
   font-size: 0.8rem;
-  color: var(--text-muted); /* Category color */
+  color: #56657a; /* Category color, on a white card */
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }

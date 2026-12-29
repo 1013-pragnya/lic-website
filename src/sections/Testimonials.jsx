@@ -80,6 +80,7 @@ export default function Testimonials() {
                       src={avatarSrc} 
                       alt={testimonial.client_name} 
                       className="testimonial-avatar" 
+                      loading="lazy"
                       onError={(e) => { e.target.onerror = null; e.target.src = '/avatar1.webp'; }}
                     />
                     <div className="avatar-gold-glow" />
@@ -94,7 +95,7 @@ export default function Testimonials() {
                   <p className="testimonial-quote">"{testimonial.review}"</p>
                   
                   <div className="testimonial-author-box">
-                    <h4 className="author-name">{testimonial.client_name}</h4>
+                    <h3 className="author-name">{testimonial.client_name}</h3>
                     <span className="author-details">
                       {testimonial.client_location} &bull; <span className="text-gold">{testimonial.policy_name}</span>
                     </span>
