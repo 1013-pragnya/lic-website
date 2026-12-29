@@ -20,7 +20,7 @@ export default function HomeIntro() {
       <div className="container">
         <h1 className="home-intro-title">Insurance, Loans &amp; Real Estate Advisor in Hyderabad</h1>
         <p className="home-intro-text">
-          RR Insurance &amp; Financial Services helps families and businesses in Hyderabad choose insurance,
+          RR Financial Services helps families and businesses in Hyderabad choose insurance,
           apply for loans and find property, with one advisor to call from first question to paperwork.
         </p>
         <nav aria-label="Our services" className="home-intro-links">

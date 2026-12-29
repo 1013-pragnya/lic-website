@@ -3,7 +3,7 @@
 import { SERVICE_LINES, defaultServices, serviceImage, servicePath, servicesForLine } from './serviceLines';
 
 export const SITE_URL = 'https://rrfs.in';
-const BUSINESS_NAME = 'RR Insurance & Financial Services';
+const BUSINESS_NAME = 'RR Financial Services';
 const SHARE_IMAGE = '/share-image.jpg';
 
 // The wording the site was launched with. If the admin has written something else in
@@ -13,8 +13,8 @@ const LAUNCH_DESCRIPTION = 'Secure your family\'s future and grow your wealth wi
 
 const PAGES = {
   '/': {
-    title: 'Insurance, Loans & Property Advisor in Hyderabad | RRFS',
-    description: 'RR Insurance & Financial Services, Hyderabad: life, health, motor and commercial insurance, loan assistance and property advice from Shamsuddin Ratnani.'
+    title: 'RR Financial Services | Insurance & Loans in Hyderabad',
+    description: 'RR Financial Services, Hyderabad: life, health, motor and commercial insurance, loan assistance and property advice from Shamsuddin Ratnani.'
   },
   '/real-estate/projects': {
     name: 'Real Estate',
