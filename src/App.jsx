@@ -19,6 +19,8 @@ import Footer from './components/Footer';
 
 import Seo from './components/Seo';
 import HomeIntro from './sections/HomeIntro';
+import Faqs from './components/Faqs';
+import { pageFaqs } from './config/pageFaqs';
 import NotFound from './pages/NotFound';
 
 // Public Listing Pages
@@ -141,6 +143,7 @@ function PublicLandingPage() {
         <Calculator />
         <RealEstate onSelectConsultation={setConsultationTab} />
         <Testimonials />
+        <div className="container page-faqs"><Faqs faqs={pageFaqs('/')} /></div>
         <Contact activeTab={consultationTab} setActiveTab={setConsultationTab} />
       </main>
       <Footer />

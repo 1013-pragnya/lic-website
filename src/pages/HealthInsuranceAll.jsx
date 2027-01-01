@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConfig } from '../config/AppContext';
+import { pageFaqs } from '../config/pageFaqs';
+import Faqs from '../components/Faqs';
 import Button from '../components/Button';
 import PlanBanner from '../components/PlanBanner';
 import { Shield, TrendingUp, Coins, Wallet, GraduationCap, Heart, CheckCircle, X, Search, SlidersHorizontal, ArrowLeft, ArrowRight } from 'lucide-react';
@@ -254,6 +256,8 @@ export default function HealthInsuranceAll() {
 
         </div>
       </div>
+
+      <div className="container page-faqs"><Faqs faqs={pageFaqs('/health-insurance/plans')} /></div>
 
       {/* Modal Dialog Sheet */}
       {selectedPlan && (

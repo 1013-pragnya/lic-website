@@ -5,6 +5,8 @@ import { useConfig } from '../config/AppContext';
 import { SERVICE_LINES, serviceImage, servicePath, servicesForLine } from '../config/serviceLines';
 import { serviceIcons } from '../components/serviceIcons';
 import ServiceCard from '../components/ServiceCard';
+import { pageFaqs, serviceFaqs } from '../config/pageFaqs';
+import Faqs from '../components/Faqs';
 import Button from '../components/Button';
 import NotFound from './NotFound';
 import './PremiumPartnerPage.css';
@@ -50,6 +52,7 @@ export function ServiceLinePage({ line }) {
         ) : (
           <p className="service-line-intro">Please contact us for details of our {info.label.toLowerCase()}.</p>
         )}
+        <Faqs faqs={pageFaqs(info.path)} />
         <p className="service-note">{info.note}</p>
       </div>
     </main>
@@ -63,7 +66,6 @@ function ServiceDetails({ service, info }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const overview = splitBlocks(service.overview);
-  const faqs = splitBlocks(service.faqs).map(block => block.split('\n').map(line => line.trim()));
   const others = servicesForLine(agentConfig?.services, service.line).filter(s => s.id !== service.id);
 
   const phone = agentConfig?.contact?.phone || '';
@@ -139,17 +141,7 @@ function ServiceDetails({ service, info }) {
             </section>
           )}
         </div>
-        {faqs.length > 0 && (
-          <section className="service-faqs">
-            <h2>Common questions</h2>
-            {faqs.map(([question, ...answer]) => (
-              <div key={question}>
-                <h3>{question}</h3>
-                <p>{answer.join(' ')}</p>
-              </div>
-            ))}
-          </section>
-        )}
+        <Faqs faqs={serviceFaqs(service.faqs)} />
         {others.length > 0 && (
           <nav className="service-others" aria-label={`Other ${info.label.toLowerCase()}`}>
             <h2>Other {info.label.toLowerCase()}</h2>

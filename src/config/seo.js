@@ -1,5 +1,6 @@
 // Search engine details for every public page. Used in the browser and by tools/prerender.mjs,
 // which writes the same details into the page files at build time.
+import { pageFaqs, serviceFaqs } from './pageFaqs';
 import { SERVICE_LINES, defaultServices, serviceImage, servicePath, servicesForLine } from './serviceLines';
 
 export const SITE_URL = 'https://rrfs.in';
@@ -102,13 +103,24 @@ const organization = (config) => ({
   '@type': 'Organization',
   '@id': `${SITE_URL}/#business`,
   name: BUSINESS_NAME,
+  alternateName: 'RRFS',
+  description: PAGES['/'].description,
   url: `${SITE_URL}/`,
   logo: `${SITE_URL}/logo.png`,
   email: config?.contact?.email,
   telephone: config?.contact?.phoneSecondary || config?.contact?.phone,
   areaServed: { '@type': 'City', name: 'Hyderabad' },
-  sameAs: Object.values(config?.contact?.social || {}).filter(link => /^https:\/\//.test(link))
+  ...(config?.name && { employee: { '@type': 'Person', name: config.name, ...(config.title && { jobTitle: config.title }) } }),
+  // Without the "shared from" tracking that social apps add to copied links
+  sameAs: Object.values(config?.contact?.social || {}).filter(link => /^https:\/\//.test(link)).map(link => link.split('?')[0])
 });
+
+const faqPage = (faqs) => faqs.length === 0 ? [] : [{
+  '@type': 'FAQPage',
+  mainEntity: faqs.map(([question, answer]) => ({
+    '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer }
+  }))
+}];
 
 const breadcrumbs = (trail) => ({
   '@type': 'BreadcrumbList',
@@ -138,14 +150,15 @@ export const seoFor = (rawPath, config) => {
       description: seoDescription && seoDescription !== LAUNCH_DESCRIPTION ? seoDescription : page.description,
       graph: [
         organization(config),
-        { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: BUSINESS_NAME, publisher: { '@id': `${SITE_URL}/#business` } }
+        { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: BUSINESS_NAME, publisher: { '@id': `${SITE_URL}/#business` } },
+        ...faqPage(pageFaqs(path))
       ]
     };
   }
 
   if (page) {
     const line = Object.values(SERVICE_LINES).find(l => l.path === path);
-    const graph = [organization(config), breadcrumbs([['Home', '/'], [page.name, path]])];
+    const graph = [organization(config), breadcrumbs([['Home', '/'], [page.name, path]]), ...faqPage(pageFaqs(path))];
     if (line) {
       graph.push({
         '@type': 'ItemList',
@@ -179,9 +192,35 @@ export const seoFor = (rawPath, config) => {
         url: SITE_URL + path,
         areaServed: { '@type': 'City', name: 'Hyderabad' },
         provider: { '@id': `${SITE_URL}/#business` }
-      }
+      },
+      ...faqPage(serviceFaqs(service.faqs))
     ]
   };
+};
+
+// llms.txt: a plain summary of the business and its pages for AI assistants
+export const aiSummary = (config) => {
+  const business = organization(config);
+  const link = (path) => {
+    const seo = seoFor(path, config);
+    return `- [${seo.title.split(' | ')[0]}](${seo.url}): ${seo.description}`;
+  };
+  const services = ['commercial', 'loans'].flatMap(line => servicesForLine(config?.services, line).map(servicePath));
+  return [
+    `# ${BUSINESS_NAME}`,
+    `> ${business.description}`,
+    [
+      `- Also known as: ${business.alternateName}`,
+      config?.name && `- Advisor: ${config.name}`,
+      '- Area served: Hyderabad, Telangana, India',
+      business.telephone && `- Phone: ${business.telephone}`,
+      business.email && `- Email: ${business.email}`,
+      '- RR Financial Services helps with loan applications and does not lend money itself. Lenders decide approval, rates and charges. Insurers decide cover, premium and claims.'
+    ].filter(Boolean).join('\n'),
+    `## Main pages\n\n${Object.keys(PAGES).map(link).join('\n')}`,
+    services.length > 0 && `## Services\n\n${services.map(link).join('\n')}`,
+    `## Common questions\n\n${pageFaqs('/').map(([question, answer]) => `### ${question}\n\n${answer}`).join('\n\n')}`
+  ].filter(Boolean).join('\n\n') + '\n';
 };
 
 export const structuredData = (seo) =>

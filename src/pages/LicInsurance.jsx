@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConfig } from '../config/AppContext';
+import { pageFaqs } from '../config/pageFaqs';
+import Faqs from '../components/Faqs';
 import Button from '../components/Button';
 import PlanBanner from '../components/PlanBanner';
 import { Shield, CheckCircle, X, ArrowLeft, ArrowDown } from 'lucide-react';
@@ -159,6 +161,8 @@ export default function LicInsurance() {
           )}
         </div>
       </section>
+
+      <div className="container page-faqs"><Faqs faqs={pageFaqs('/insurance/lic')} /></div>
 
       {/* Plan Details Modal Sheet */}
       {selectedPlan && (

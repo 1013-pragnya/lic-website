@@ -1,5 +1,5 @@
 // Runs after "vite build". Writes one ready-made HTML file per public page, so search engines
-// and link previews see the real text without running JavaScript, plus sitemap.xml.
+// and link previews see the real text without running JavaScript, plus sitemap.xml and llms.txt.
 // The browser still loads the latest content from the database, so admin edits show at once.
 // The ready-made copy catches up the next time the site is deployed.
 import fs from 'node:fs/promises';
@@ -54,5 +54,6 @@ for (const page of paths) {
 await fs.writeFile(path.join(outDir, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
     paths.map(page => `  <url><loc>${escape(site.seoFor(page, content).url)}</loc></url>`).join('\n')}\n</urlset>\n`);
+await fs.writeFile(path.join(outDir, 'llms.txt'), site.aiSummary(content));
 await fs.rm(tempDir, { recursive: true });
-console.log(`Wrote ${paths.length} pages and sitemap.xml`);
+console.log(`Wrote ${paths.length} pages, sitemap.xml and llms.txt`);

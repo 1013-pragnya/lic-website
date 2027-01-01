@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import App from './App';
 import { AppContext, fetchContent } from './config/AppContext';
-import { headTags, publicPaths, seoFor, structuredData } from './config/seo';
+import { aiSummary, headTags, publicPaths, seoFor, structuredData } from './config/seo';
 import { supabase } from './lib/supabaseClient';
 
 export const loadContent = () => {
@@ -11,7 +11,7 @@ export const loadContent = () => {
   return fetchContent(supabase);
 };
 
-export { headTags, publicPaths, seoFor, structuredData };
+export { aiSummary, headTags, publicPaths, seoFor, structuredData };
 
 export const renderPage = (path, agentConfig) => renderToString(
   <AppContext.Provider value={{ agentConfig, quotes: [], contacts: [], loading: false }}>

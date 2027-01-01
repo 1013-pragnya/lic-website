@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConfig } from '../config/AppContext';
+import { pageFaqs } from '../config/pageFaqs';
+import Faqs from '../components/Faqs';
 import Button from '../components/Button';
 import { MapPin, Building, ArrowUpRight, Search, SlidersHorizontal, ArrowLeft, X, CheckCircle } from 'lucide-react';
 import RealEstateCard from '../components/RealEstateCard';
@@ -197,6 +199,8 @@ export default function RealEstateAll() {
 
         </div>
       </div>
+
+      <div className="container page-faqs"><Faqs faqs={pageFaqs('/real-estate/projects')} /></div>
 
       {/* Property Details Modal */}
       {selectedProperty && (

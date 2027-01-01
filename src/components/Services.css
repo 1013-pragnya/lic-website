@@ -231,6 +231,21 @@
   margin-top: 48px;
 }
 
+/* Questions on pages that do not use .service-page-body */
+.page-faqs {
+  padding-bottom: 64px;
+}
+
+.page-faqs .service-faqs {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.service-faqs h2,
+.service-faqs h3 {
+  color: var(--white);
+}
+
 .service-others {
   display: flex;
   flex-wrap: wrap;

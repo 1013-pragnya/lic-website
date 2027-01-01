@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useConfig } from '../config/AppContext';
+import { pageFaqs } from '../config/pageFaqs';
+import Faqs from '../components/Faqs';
 import Button from '../components/Button';
 import PlanBanner from '../components/PlanBanner';
 import { Shield, CheckCircle, X, ArrowLeft, ArrowDown } from 'lucide-react';
@@ -203,21 +205,7 @@ export default function HdfcErgoInsurance() {
           </section>
         </div>
 
-        <section className="service-faqs">
-          <h2>Common questions</h2>
-          <div>
-            <h3>Can you help if I already have a policy?</h3>
-            <p>Yes. Bring your current policy and renewal notice. We can go through the cover with you and explain your options before the due date.</p>
-          </div>
-          <div>
-            <h3>What should I do if I need to make a claim?</h3>
-            <p>Contact the insurer as soon as you can, using the claim details printed on your policy, and keep all bills and reports. We can help you understand which papers are being asked for. The insurer decides every claim.</p>
-          </div>
-          <div>
-            <h3>Why should I give full details in the proposal form?</h3>
-            <p>The insurer relies on those answers. Leaving out a health condition or an earlier claim can cause problems later, so ask us if you are unsure about any question.</p>
-          </div>
-        </section>
+        <Faqs faqs={pageFaqs('/insurance/hdfc-ergo')} />
 
         <nav className="service-others" aria-label="Related pages">
           <h2>Related pages</h2>
