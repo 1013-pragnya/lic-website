@@ -4,7 +4,7 @@ import { pageFaqs, serviceFaqs } from './pageFaqs';
 import { SERVICE_LINES, defaultServices, serviceImage, servicePath, servicesForLine } from './serviceLines';
 
 export const SITE_URL = 'https://rrfs.in';
-const BUSINESS_NAME = 'RR Financial Services';
+export const BUSINESS_NAME = 'RR Financial Services';
 const SHARE_IMAGE = '/share-image.jpg';
 
 // The wording the site was launched with. If the admin has written something else in

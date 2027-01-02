@@ -105,12 +105,6 @@
   width: 100%;
   height: 100%;
   border: none;
-  filter: grayscale(1) invert(0.92) contrast(1.1) opacity(0.8); /* Turns Google Map into a premium dark map */
-  transition: all var(--transition-normal);
-}
-
-.google-map-iframe:hover {
-  filter: grayscale(0.1) invert(0.92) contrast(1.1) opacity(0.95);
 }
 
 .contact-wa-action-btn {

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle2, Clock } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import { BUSINESS_NAME } from '../config/seo';
 import { useConfig } from '../config/AppContext';
 import Button from '../components/Button';
 import EnquiryError from '../components/EnquiryError';
@@ -160,7 +161,7 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
             {/* Google Map Location Section */}
             <div className="contact-map-container glass-panel">
               <iframe 
-                src={`https://www.google.com/maps?q=${encodeURIComponent(agentConfig.contact.address)}&output=embed`} 
+                src={`https://www.google.com/maps?q=${encodeURIComponent(`${BUSINESS_NAME}, ${agentConfig.contact.address}`)}&output=embed`} 
                 className="google-map-iframe"
                 allowFullScreen="" 
                 loading="lazy" 
