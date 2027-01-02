@@ -97,19 +97,53 @@ const serviceTitle = (service, line) => {
 
 const fullUrl = (path) => /^https?:/.test(path) ? path : SITE_URL + path;
 
-// Only facts that match on both the website and the Google listing. The office address and
-// opening hours differ between the two, so they are left out until the business confirms them.
+// "Chirag Ali Lane, Abids, Hyderabad, Telangana 500001" -> the parts search engines expect
+const postalAddress = (text) => {
+  const postalCode = text?.match(/\b\d{6}\b/)?.[0];
+  const street = text?.split(/,\s*Hyderabad\b/i)[0].trim();
+  return postalCode && street && street !== text.trim() && {
+    '@type': 'PostalAddress', streetAddress: street, addressLocality: 'Hyderabad', addressRegion: 'Telangana', postalCode, addressCountry: 'IN'
+  };
+};
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const clock = (hour, minutes, half) =>
+  `${String(Number(hour) % 12 + (/pm/i.test(half) ? 12 : 0)).padStart(2, '0')}:${minutes || '00'}`;
+
+// Reads "Mon - Sun: 10:00 AM - 8:00 PM". Any other wording is left out rather than guessed.
+const openingHours = (text) => {
+  const time = '(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)';
+  const match = text?.trim().match(new RegExp(`^([a-z]{3})[a-z]*\\s*[-–]\\s*([a-z]{3})[a-z]*\\s*:?\\s*${time}\\s*[-–]\\s*${time}$`, 'i'));
+  if (!match) return undefined;
+  const [first, last] = [match[1], match[2]].map(day => DAYS.findIndex(name => name.slice(0, 3).toLowerCase() === day.toLowerCase()));
+  if (first < 0 || last < first) return undefined;
+  return {
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: DAYS.slice(first, last + 1),
+    opens: clock(...match.slice(3, 6)),
+    closes: clock(...match.slice(6, 9))
+  };
+};
+
+const AREA_SERVED = ['Hyderabad', 'Secunderabad'].map(name => ({ '@type': 'City', name }));
+
+// The address and hours come from Contact Info in the admin panel. Keep them the same as on
+// the Google Business Profile.
 const organization = (config) => ({
-  '@type': 'Organization',
+  '@type': 'InsuranceAgency',
   '@id': `${SITE_URL}/#business`,
   name: BUSINESS_NAME,
   alternateName: 'RRFS',
   description: PAGES['/'].description,
   url: `${SITE_URL}/`,
   logo: `${SITE_URL}/logo.png`,
+  image: SITE_URL + SHARE_IMAGE,
   email: config?.contact?.email,
   telephone: config?.contact?.phoneSecondary || config?.contact?.phone,
-  areaServed: { '@type': 'City', name: 'Hyderabad' },
+  address: postalAddress(config?.contact?.address) || undefined,
+  openingHoursSpecification: openingHours(config?.contact?.workingHours),
+  areaServed: AREA_SERVED,
   ...(config?.name && { employee: { '@type': 'Person', name: config.name, ...(config.title && { jobTitle: config.title }) } }),
   // Without the "shared from" tracking that social apps add to copied links
   sameAs: Object.values(config?.contact?.social || {}).filter(link => /^https:\/\//.test(link)).map(link => link.split('?')[0])
@@ -190,7 +224,7 @@ export const seoFor = (rawPath, config) => {
         serviceType: service.title,
         description: service.description,
         url: SITE_URL + path,
-        areaServed: { '@type': 'City', name: 'Hyderabad' },
+        areaServed: AREA_SERVED,
         provider: { '@id': `${SITE_URL}/#business` }
       },
       ...faqPage(serviceFaqs(service.faqs))
@@ -212,7 +246,9 @@ export const aiSummary = (config) => {
     [
       `- Also known as: ${business.alternateName}`,
       config?.name && `- Advisor: ${config.name}`,
-      '- Area served: Hyderabad, Telangana, India',
+      config?.contact?.address && `- Office: ${config.contact.address}`,
+      config?.contact?.workingHours && `- Hours: ${config.contact.workingHours}`,
+      '- Area served: Hyderabad and Secunderabad, Telangana, India',
       business.telephone && `- Phone: ${business.telephone}`,
       business.email && `- Email: ${business.email}`,
       '- RR Financial Services helps with loan applications and does not lend money itself. Lenders decide approval, rates and charges. Insurers decide cover, premium and claims.'

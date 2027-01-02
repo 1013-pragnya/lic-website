@@ -45,10 +45,10 @@ const DEFAULT_SETTINGS = [
       phone: "+91 63024 92168",
       phoneSecondary: "+91 98664 92168",
       email: "rrfsshams@gmail.com",
-      address: "Flat No. 203, Totam Pradam Apartment, Opposite Sagar Medical, Mahesh Nagar, Nampally, Hyderabad - 500001",
+      address: "Chirag Ali Lane, Karimabad Cooperative Society, Abids, Hyderabad, Telangana 500001",
       whatsapp: "916302492168",
       whatsappSecondary: "919866492168",
-      workingHours: "Mon - Sat: 9:00 AM - 7:00 PM",
+      workingHours: "Mon - Sun: 10:00 AM - 8:00 PM",
       social: {
         instagram: "https://instagram.com/rrfs.shams",
         facebook: "https://www.facebook.com/share/1Gp1psVB5W/",

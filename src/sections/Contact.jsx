@@ -160,7 +160,7 @@ export default function Contact({ activeTab: propActiveTab, setActiveTab: propSe
             {/* Google Map Location Section */}
             <div className="contact-map-container glass-panel">
               <iframe 
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15227.189569766956!2d78.4557997!3d17.3913076!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bcb974797618037%3A0x6b447814b7e8003f!2sNampally%2C%20Hyderabad%2C%20Telangana!5e0!3m2!1sen!2sin!4v1719386826000!5m2!1sen!2sin" 
+                src={`https://www.google.com/maps?q=${encodeURIComponent(agentConfig.contact.address)}&output=embed`} 
                 className="google-map-iframe"
                 allowFullScreen="" 
                 loading="lazy" 

@@ -90,7 +90,7 @@ export default function ContactInfo() {
           <input
             type="text"
             className="admin-input"
-            placeholder="e.g. Mon - Sat: 9:00 AM - 7:00 PM"
+            placeholder="e.g. Mon - Sun: 10:00 AM - 8:00 PM"
             {...register('workingHours')}
           />
         </div>
